@@ -1,8 +1,27 @@
-.env
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
 .venv/
 venv/
-__pycache__/
-*.pyc
+env/
+ENV/
+
+# Environment & Secrets
+.env
+.env.local
+*.pem
+*.key
+
+# Databases & Logs
+*.db
+*.sqlite3
+*.log
+
+# IDE & OS Artifacts
+.vscode/
+.idea/
 .DS_Store
-node_modules/
-dist/
+Thumbs.db
