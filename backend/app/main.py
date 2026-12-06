@@ -1,17 +1,17 @@
 import os
+import socket
 from contextlib import asynccontextmanager
-from pathlib import Path
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from app.database import Base, engine
-from app.models import Tactic, User
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from app.database import Base, SessionLocal, engine
 from app.routers import auth, network, tactics
+from app.schemas import APIResponse
 
-root_dir = Path(__file__).resolve().parents[2]
-load_dotenv(root_dir / ".env")
-
-server_ip = os.getenv("SERVER_IP", "127.0.0.1").strip()
+load_dotenv()
 
 
 @asynccontextmanager
@@ -20,52 +20,45 @@ async def lifespan(application: FastAPI):
     yield
 
 
-app = FastAPI(
-    title="El Pizarron Tactical API",
-    version="1.0.0",
-    lifespan=lifespan,
-)
+app = FastAPI(title="El-Pizarron Tactical API", version="1.0.0", lifespan=lifespan)
 
-base_hosts = ["http://localhost", "http://127.0.0.1"]
-if server_ip and server_ip not in ("localhost", "127.0.0.1"):
-    base_hosts.append(f"http://{server_ip}")
+raw_origins = os.getenv("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
+allowed_origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
 
-frontend_ports = ["3000", "5173", "8080"]
-allowed_origins = []
-for host_index in range(len(base_hosts)):
-    current_host = base_hosts[host_index]
-    allowed_origins.append(current_host)
-    for port_index in range(len(frontend_ports)):
-        allowed_origins.append(f"{current_host}:{frontend_ports[port_index]}")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=allowed_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-router_modules = [auth, tactics, network]
-for module_index in range(len(router_modules)):
-    current_module = router_modules[module_index]
-    if hasattr(current_module, "router"):
-        app.include_router(current_module.router)
+app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
 
-@app.get("/")
-def read_root():
-    return {
-        "application": "El Pizarron Backend",
-        "status": "running",
-        "server_ip": server_ip,
-    }
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    return JSONResponse(status_code=status.HTTP_400_BAD_REQUEST, content={"success": False, "message": "Invalid request payload", "data": exc.errors()})
 
 
-@app.get("/health")
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    return JSONResponse(status_code=exc.status_code, content={"success": False, "message": str(exc.detail), "data": None})
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    return JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content={"success": False, "message": "Internal server error", "data": None})
+
+
+app.include_router(auth.router)
+app.include_router(tactics.router)
+app.include_router(network.router)
+
+
+@app.get("/api/v1/health", response_model=APIResponse, tags=["Health"])
 def health_check():
-    return {
-        "status": "healthy",
-        "database": "connected",
-        "server_ip": server_ip,
-    }
+    server_ip = os.getenv("SERVER_IP", "127.0.0.1").strip()
+    host_name = socket.gethostname()
+    db_reachable = False
+    db = SessionLocal()
+    try:
+        db.execute(text("SELECT 1"))
+        db_reachable = True
+    except Exception:
+        db_reachable = False
+    finally:
+        db.close()
+    return APIResponse(success=True, message="Health check completed", data={"hostname": host_name, "ip": server_ip, "database": db_reachable})
