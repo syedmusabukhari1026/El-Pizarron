@@ -1,92 +1,73 @@
+:root {
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --nav-bg: #0f172a;
+  --nav-accent: #10b981;
+  --primary: #059669;
+  --primary-hover: #047857;
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --radius: 10px;
+}
+
 * {
   box-sizing: border-box;
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 body {
   margin: 0;
-  background: #f5f6f8;
-  color: #111827;
-}
-
-.container {
-  max-width: 900px;
-  margin: 24px auto;
-  padding: 0 16px;
-}
-
-.card {
-  background: #ffffff;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  padding: 20px;
-  margin-bottom: 20px;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
 }
 
 .nav {
-  background: #111827;
-  color: #ffffff;
-  padding: 12px 24px;
+  background: var(--nav-bg);
+  color: #f8fafc;
+  padding: 14px 28px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  border-bottom: 3px solid var(--nav-accent);
 }
 
-.nav a, .nav button {
-  color: #ffffff;
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: 0.3px;
+}
+
+.brand-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--nav-accent);
+  display: inline-block;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.nav a {
+  color: #e2e8f0;
   text-decoration: none;
-  margin-left: 14px;
-  background: none;
-  border: none;
-  cursor: pointer;
   font-size: 14px;
-}
-
-input, select, textarea {
-  width: 100%;
-  padding: 8px 10px;
-  margin: 6px 0 14px;
-  border: 1px solid #9ca3af;
-  border-radius: 4px;
-}
-
-button.primary {
-  background: #1d4ed8;
-  color: #ffffff;
-  border: none;
-  padding: 10px 16px;
-  border-radius: 4px;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-button.danger {
-  background: #dc2626;
-  color: #ffffff;
-  border: none;
+  font-weight: 500;
   padding: 6px 10px;
-  border-radius: 4px;
-  cursor: pointer;
+  border-radius: 6px;
 }
 
-.error {
-  color: #b91c1c;
-  margin-bottom: 10px;
-}
-
-.success {
-  color: #15803d;
-  margin-bottom: 10px;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th, td {
-  border: 1px solid #d1d5db;
-  padding: 8px;
-  text-align: left;
-  font-size: 14px;
+.nav a.router-link-active {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
 }
