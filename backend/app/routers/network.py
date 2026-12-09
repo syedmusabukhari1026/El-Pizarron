@@ -39,11 +39,20 @@ def send_tcp_commands(commands: list[str], timeout_seconds: float = 2.5) -> list
 @router.get("/whoami", response_model=APIResponse)
 def whoami(request: Request):
     client_ip = request.client.host if request.client else "unknown"
+    x_real_ip = request.headers.get("x-real-ip")
+    x_forwarded_for = request.headers.get("x-forwarded-for")
     locality = "local" if client_ip in ("127.0.0.1", "::1", SERVER_IP) else "remote"
+    print(f"[WHOAMI] client_ip={client_ip} | X-Real-IP={x_real_ip} | X-Forwarded-For={x_forwarded_for}")
     return APIResponse(
         success=True,
         message=f"Connection classified as {locality}",
-        data={"client_ip": client_ip, "server_ip": SERVER_IP, "locality": locality},
+        data={
+            "client_ip": client_ip,
+            "x_real_ip": x_real_ip,
+            "x_forwarded_for": x_forwarded_for,
+            "server_ip": SERVER_IP,
+            "locality": locality,
+        },
     )
 
 
