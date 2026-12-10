@@ -1,3 +1,4 @@
+# Phase 2: Served behind VM1 Nginx reverse proxy via Gunicorn + UvicornWorker
 import os
 import socket
 from contextlib import asynccontextmanager
