@@ -6,4 +6,4 @@ PyJWT
 bcrypt
 cryptography
 python-dotenv
-pydantic[email]
+pydantic[email]gunicorn==23.0.0
