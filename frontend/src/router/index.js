@@ -6,8 +6,8 @@ import TacticsView from '../views/TacticsView.vue';
 
 const routes = [
   { path: '/', redirect: '/tactics' },
-  { path: '/login', component: LoginView },
-  { path: '/register', component: RegisterView },
+  { path: '/login', component: LoginView, meta: { guestOnly: true } },
+  { path: '/register', component: RegisterView, meta: { guestOnly: true } },
   { path: '/change-password', component: ChangePasswordView, meta: { requiresAuth: true } },
   { path: '/tactics', component: TacticsView, meta: { requiresAuth: true } },
 ];
@@ -18,18 +18,21 @@ const router = createRouter({
 });
 
 router.beforeEach(async (to) => {
-  if (!to.meta.requiresAuth) {
-    return true;
-  }
+  let authenticated = false;
   try {
     const res = await fetch('/api/v1/auth/me', { credentials: 'include' });
-    if (!res.ok) {
-      return '/login';
-    }
-    return true;
+    authenticated = res.ok;
   } catch {
+    authenticated = false;
+  }
+
+  if (to.meta.requiresAuth && !authenticated) {
     return '/login';
   }
+  if (to.meta.guestOnly && authenticated) {
+    return '/tactics';
+  }
+  return true;
 });
 
 export default router;
