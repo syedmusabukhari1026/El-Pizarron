@@ -261,3 +261,95 @@ button.danger:hover {
   font-size: 13.5px;
   margin-bottom: 14px;
 }
+
+.grid-layout {
+  display: grid;
+  grid-template-columns: 350px 1fr;
+  gap: 22px;
+  align-items: start;
+}
+
+@media (max-width: 840px) {
+  .grid-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  background: #f8fafc;
+  color: #334155;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+th, td {
+  border-bottom: 1px solid var(--border);
+  padding: 10px 10px;
+  text-align: left;
+  font-size: 13.5px;
+}
+
+.club-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.club-barca {
+  background: linear-gradient(90deg, var(--barca-blue), var(--barca-crimson));
+  color: #ffffff;
+}
+
+.club-madrid {
+  background: #ffffff;
+  color: var(--madrid-navy);
+  border: 1.5px solid var(--madrid-gold);
+}
+
+.club-neutral {
+  background: #e2e8f0;
+  color: #1e293b;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.badge-ready {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.badge-draft {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.auth-footer {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.auth-footer a {
+  color: var(--barca-crimson);
+  font-weight: 700;
+  text-decoration: none;
+}
