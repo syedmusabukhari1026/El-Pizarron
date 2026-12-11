@@ -1,0 +1,11 @@
+# /etc/netplan/00-installer-config.yaml on VM1 (bsai25004-web)
+# Replace enp0s8 with your host-only interface name from `ip link`
+network:
+  version: 2
+  ethernets:
+    enp0s3:
+      dhcp4: true
+    enp0s8:
+      dhcp4: no
+      addresses:
+        - 192.168.4.10/24
