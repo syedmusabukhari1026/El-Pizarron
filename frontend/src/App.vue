@@ -1,13 +1,23 @@
 <template>
   <div>
+    <div class="rivalry-stripe"></div>
     <nav class="nav">
-      <strong>El-Pizarron Tactical Board</strong>
-      <div>
+      <div class="brand">
+        <span class="crest-split">
+          <span class="crest-fcb">FCB</span>
+          <span class="crest-rma">RMA</span>
+        </span>
+        <span>El-Pizarron · El Clásico</span>
+      </div>
+      <div class="nav-links">
         <template v-if="user">
-          <span>{{ user.email }} ({{ user.role }})</span>
-          <router-link to="/tactics">Tactics</router-link>
-          <router-link to="/change-password">Change Password</router-link>
-          <button @click="handleLogout">Logout</button>
+          <span class="user-pill">
+            {{ user.email }}
+            <span class="role-tag">{{ user.role }}</span>
+          </span>
+          <router-link to="/tactics">Tactical Board</router-link>
+          <router-link to="/change-password">Password</router-link>
+          <button class="logout-btn" @click="handleLogout">Logout</button>
         </template>
         <template v-else>
           <router-link to="/login">Login</router-link>
@@ -15,9 +25,9 @@
         </template>
       </div>
     </nav>
-    <div class="container">
+    <main class="container">
       <router-view @auth-changed="loadUser" />
-    </div>
+    </main>
   </div>
 </template>
 
