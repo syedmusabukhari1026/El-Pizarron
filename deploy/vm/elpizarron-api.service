@@ -1,0 +1,19 @@
+[Unit]
+Description=El-Pizarron FastAPI Backend (Gunicorn + UvicornWorker)
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+User=ubuntu
+Group=www-data
+WorkingDirectory=/opt/el-pizarron/backend
+EnvironmentFile=/opt/el-pizarron/backend/.env
+ExecStart=/opt/el-pizarron/backend/.venv/bin/gunicorn app.main:app \
+    --workers 2 \
+    --worker-class uvicorn.workers.UvicornWorker \
+    --bind 192.168.4.20:8000
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
