@@ -1,17 +1,22 @@
 <template>
-  <div class="card">
-    <h2>Change Password</h2>
-    <p v-if="error" class="error">{{ error }}</p>
-    <p v-if="success" class="success">{{ success }}</p>
-    <form @submit.prevent="submitChangePassword">
-      <label>Current Password</label>
-      <input v-model="oldPassword" type="password" required />
+  <div class="auth-wrap">
+    <div class="card card-madrid">
+      <h2>Change Coach Password</h2>
+      <p class="subtitle">Rotate your bcrypt credentials stored in PostgreSQL.</p>
+      <div v-if="error" class="alert-error">{{ error }}</div>
+      <div v-if="success" class="alert-success">{{ success }}</div>
+      <form @submit.prevent="submitChangePassword">
+        <label>Current Password</label>
+        <input v-model="oldPassword" type="password" placeholder="••••••••" required />
 
-      <label>New Password (min 6 characters)</label>
-      <input v-model="newPassword" type="password" minlength="6" required />
+        <label>New Password (minimum 6 characters)</label>
+        <input v-model="newPassword" type="password" minlength="6" placeholder="••••••••" required />
 
-      <button class="primary" type="submit">Update Password</button>
-    </form>
+        <button class="primary" type="submit" :disabled="submitting">
+          {{ submitting ? 'Updating...' : 'Update Password' }}
+        </button>
+      </form>
+    </div>
   </div>
 </template>
 
@@ -22,26 +27,34 @@ const oldPassword = ref('');
 const newPassword = ref('');
 const error = ref('');
 const success = ref('');
+const submitting = ref(false);
 
 async function submitChangePassword() {
   error.value = '';
   success.value = '';
-  const res = await fetch('/api/v1/auth/change-password', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify({
-      old_password: oldPassword.value,
-      new_password: newPassword.value,
-    }),
-  });
-  const body = await res.json();
-  if (!res.ok) {
-    error.value = body.message || 'Password update failed';
-    return;
+  submitting.value = true;
+  try {
+    const res = await fetch('/api/v1/auth/change-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        old_password: oldPassword.value,
+        new_password: newPassword.value,
+      }),
+    });
+    const body = await res.json();
+    if (!res.ok) {
+      error.value = body.message || 'Password update failed';
+      return;
+    }
+    success.value = body.message || 'Password updated successfully';
+    oldPassword.value = '';
+    newPassword.value = '';
+  } catch {
+    error.value = 'Unable to reach server';
+  } finally {
+    submitting.value = false;
   }
-  success.value = body.message || 'Password updated successfully';
-  oldPassword.value = '';
-  newPassword.value = '';
 }
 </script>
