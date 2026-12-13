@@ -15,25 +15,37 @@
 
         <form @submit.prevent="createTactic">
           <label>Match Plan Title</label>
-          <input v-model.trim="form.title" placeholder="Bernabeu High Press Trap" required />
+          <input v-model.trim="tacticDraft.title" placeholder="Bernabeu High Press Trap" required />
 
           <label>Opponent</label>
-          <select v-model="form.opponent" required>
+          <select v-model="tacticDraft.opponent" required>
             <option value="Real Madrid">Real Madrid</option>
             <option value="FC Barcelona">FC Barcelona</option>
           </select>
 
           <label>Formation</label>
-          <input v-model.trim="form.formation" placeholder="4-2-3-1" required />
+          <input v-model.trim="tacticDraft.formation" placeholder="4-3-3" required />
 
           <label>Secret Starting Lineup</label>
-          <input v-model.trim="form.secret_lineup" placeholder="Yamal - Olmo - Raphinha - Lewandowski" required />
+          <input
+            v-model.trim="tacticDraft.secret_lineup"
+            class="lineup-input-tight"
+            placeholder="Yamal - Olmo - Raphinha - Lewandowski"
+            required
+          />
+          <button
+            type="button"
+            class="create-lineup-btn"
+            @click="router.push('/lineup-builder')"
+          >
+            Create
+          </button>
 
           <label>Tactical Notes</label>
-          <textarea v-model.trim="form.notes" rows="2" placeholder="Compact midfield block & quick transition"></textarea>
+          <textarea v-model.trim="tacticDraft.notes" rows="2" placeholder="Compact midfield block & quick transition"></textarea>
 
           <label>Status</label>
-          <select v-model="form.status">
+          <select v-model="tacticDraft.status">
             <option value="READY">READY</option>
             <option value="DRAFT">DRAFT</option>
           </select>
@@ -102,22 +114,16 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
+import { tacticDraft, resetTacticDraft } from '../stores/tacticDraft';
 
+const router = useRouter();
 const records = ref([]);
 const clubFilter = ref('ALL');
 const loading = ref(true);
 const submitting = ref(false);
 const error = ref('');
 const success = ref('');
-
-const form = ref({
-  title: '',
-  opponent: 'Real Madrid',
-  formation: '',
-  notes: '',
-  secret_lineup: '',
-  status: 'READY',
-});
 
 const filteredRecords = computed(() => {
   if (clubFilter.value === 'ALL') {
@@ -159,7 +165,14 @@ async function createTactic() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify(form.value),
+      body: JSON.stringify({
+        title: tacticDraft.title,
+        opponent: tacticDraft.opponent,
+        formation: tacticDraft.formation,
+        notes: tacticDraft.notes,
+        secret_lineup: tacticDraft.secret_lineup,
+        status: tacticDraft.status,
+      }),
     });
     const body = await res.json();
     if (!res.ok) {
@@ -167,14 +180,7 @@ async function createTactic() {
       return;
     }
     success.value = 'El Clásico tactic saved to database.';
-    form.value = {
-      title: '',
-      opponent: 'Real Madrid',
-      formation: '',
-      notes: '',
-      secret_lineup: '',
-      status: 'READY',
-    };
+    resetTacticDraft();
     await fetchTactics();
   } catch {
     error.value = 'Unable to reach server';

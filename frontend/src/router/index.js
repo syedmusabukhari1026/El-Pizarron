@@ -3,6 +3,7 @@ import LoginView from '../views/LoginView.vue';
 import RegisterView from '../views/RegisterView.vue';
 import ChangePasswordView from '../views/ChangePasswordView.vue';
 import TacticsView from '../views/TacticsView.vue';
+import LineupBuilderView from '../views/LineupBuilderView.vue';
 
 const routes = [
   { path: '/', redirect: '/tactics' },
@@ -10,6 +11,7 @@ const routes = [
   { path: '/register', component: RegisterView, meta: { guestOnly: true } },
   { path: '/change-password', component: ChangePasswordView, meta: { requiresAuth: true } },
   { path: '/tactics', component: TacticsView, meta: { requiresAuth: true } },
+  { path: '/lineup-builder', component: LineupBuilderView, meta: { requiresAuth: true } },
 ];
 
 const router = createRouter({
