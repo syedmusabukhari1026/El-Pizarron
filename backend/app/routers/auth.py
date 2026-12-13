@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.models import User
+from app.models import Tactic, User
 from app.schemas import (
     APIResponse,
     AssignCoachRequest,
@@ -98,6 +98,22 @@ def login_user(credentials: UserLogin, response: Response, db: Session = Depends
 def logout_user(response: Response):
     response.delete_cookie(key="token", path="/", httponly=True, secure=COOKIE_SECURE, samesite="strict")
     return APIResponse(success=True, message="Logged out successfully", data=None)
+
+
+@router.delete("/account", response_model=APIResponse)
+def delete_own_account(
+    response: Response,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    db.query(User).filter(User.manager_id == current_user.id).update(
+        {User.manager_id: None}, synchronize_session=False
+    )
+    db.query(Tactic).filter(Tactic.owner_id == current_user.id).delete(synchronize_session=False)
+    db.delete(current_user)
+    db.commit()
+    response.delete_cookie(key="token", path="/", httponly=True, secure=COOKIE_SECURE, samesite="strict")
+    return APIResponse(success=True, message="Account permanently deleted", data=None)
 
 
 @router.get("/me", response_model=APIResponse)
