@@ -64,6 +64,7 @@ async function loadUser() {
     if (res.ok) {
       const body = await res.json();
       user.value = body.data;
+      localStorage.removeItem('elpizarron_force_register');
     } else {
       user.value = null;
     }
@@ -94,6 +95,7 @@ async function handleDeleteAccount() {
       user.value = null;
       resetTacticDraft();
       localStorage.setItem('elpizarron_force_register', '1');
+      sessionStorage.setItem('elpizarron_deleted_flash', '1');
       router.push('/register');
     }
   } finally {

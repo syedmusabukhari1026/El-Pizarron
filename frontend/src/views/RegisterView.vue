@@ -81,7 +81,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import ClubLogo from '../components/ClubLogo.vue';
 
@@ -95,7 +95,14 @@ const club = ref('FC Barcelona');
 const managerEmail = ref('');
 const error = ref('');
 const submitting = ref(false);
-const wasAccountDeleted = ref(localStorage.getItem('elpizarron_force_register') === '1');
+const wasAccountDeleted = ref(false);
+
+onMounted(() => {
+  if (sessionStorage.getItem('elpizarron_deleted_flash') === '1') {
+    wasAccountDeleted.value = true;
+    sessionStorage.removeItem('elpizarron_deleted_flash');
+  }
+});
 
 function extractErrorMessage(body) {
   if (!body) return 'Registration failed';
