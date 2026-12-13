@@ -1346,6 +1346,17 @@ tbody tr:last-child td {
   justify-content: space-between;
 }
 
+.pitch-inline-inputs {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.inline-control-title input {
+  width: 230px;
+}
+
 /* Signature El Clásico Back Button */
 .clasico-back-btn {
   display: inline-flex;

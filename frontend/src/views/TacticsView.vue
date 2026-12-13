@@ -119,7 +119,7 @@
 
         <form @submit.prevent="createTactic">
           <label>Match Plan Title:</label>
-          <input v-model.trim="tacticDraft.title" placeholder="El Clasico High Press Trap" required />
+          <input v-model.trim="tacticDraft.title" placeholder="El Clasico High Press Trap" />
 
           <label>Opponent (Locked to Rival Club):</label>
           <input :value="rivalClub" disabled class="locked-opponent-input" />
@@ -132,7 +132,6 @@
             v-model.trim="tacticDraft.secret_lineup"
             class="lineup-input-tight"
             :placeholder="coachClub === 'FC Barcelona' ? 'Build your FC Barcelona XI below' : 'Build your Real Madrid XI below'"
-            required
           />
           <button
             type="button"
@@ -179,7 +178,7 @@
             <div class="card-title-with-logo">
               <ClubLogo :club="coachClub" :size="30" />
               <div>
-                <h2>My {{ coachClub }} Tactical Plans ({{ records.length }})</h2>
+                <h2>My {{ coachClub }} Tactical Plans ({{ ownLineupRecords.length }})</h2>
                 <p class="subtitle">
                   Encrypted {{ coachClub }} Secret Starting Lineups decrypted from PostgreSQL.
                 </p>
@@ -196,7 +195,7 @@
           </div>
 
           <p v-if="loading" class="empty-state-msg">Loading stored records...</p>
-          <p v-else-if="records.length === 0" class="empty-state-msg">No {{ coachClub }} tactical plans saved yet.</p>
+          <p v-else-if="ownLineupRecords.length === 0" class="empty-state-msg">No {{ coachClub }} tactical plans saved yet.</p>
           <div v-else class="table-wrap">
             <table>
               <thead>
@@ -211,7 +210,7 @@
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="item in records" :key="item.id">
+                <tr v-for="item in ownLineupRecords" :key="item.id">
                   <td class="id-cell">#{{ item.id }}</td>
                   <td><strong class="plan-title-text">{{ item.title }}</strong></td>
                   <td>
@@ -243,7 +242,7 @@
                     </span>
                   </td>
                   <td>
-                    <button type="button" class="danger" @click="deleteTactic(item.id)">Delete</button>
+                    <button type="button" class="danger" @click="deleteOwnLineup(item)">Delete</button>
                   </td>
                 </tr>
               </tbody>
@@ -402,7 +401,7 @@
             <div class="card-title-with-logo">
               <ClubLogo :club="currentUser?.club || 'FC Barcelona'" :size="30" />
               <div>
-                <h2>Underworking Coaches' Tactical Plans ({{ records.length }})</h2>
+                <h2>Underworking Coaches' Tactical Plans ({{ ownLineupRecords.length }})</h2>
                 <p class="subtitle">
                   Showing only tactical plans submitted by coaches reporting to <strong>{{ currentUser?.email }}</strong>.
                 </p>
@@ -420,7 +419,7 @@
           </div>
 
           <p v-if="loading" class="empty-state-msg">Loading underworking coaches' plans...</p>
-          <p v-else-if="records.length === 0" class="empty-state-msg">
+          <p v-else-if="ownLineupRecords.length === 0" class="empty-state-msg">
             No tactical plans from your underworking coaches yet. Assign a coach above or have your coach submit a plan.
           </p>
           <div v-else class="table-wrap">
@@ -439,7 +438,7 @@
               </thead>
               <tbody>
                 <tr
-                  v-for="item in records"
+                  v-for="item in ownLineupRecords"
                   :key="item.id"
                   :class="{ 'row-editing': tacticDraft.editingId === item.id }"
                 >
@@ -482,7 +481,7 @@
                     <button type="button" class="secondary edit-row-btn" @click="startAdminEdit(item)">
                       Edit
                     </button>
-                    <button type="button" class="danger" @click="deleteTactic(item.id)">
+                    <button type="button" class="danger" @click="deleteOwnLineup(item)">
                       Delete
                     </button>
                   </td>
@@ -599,6 +598,12 @@ const coachClub = computed(() => currentUser.value?.club || 'FC Barcelona');
 const rivalClub = computed(() => (coachClub.value === 'FC Barcelona' ? 'Real Madrid' : 'FC Barcelona'));
 const adminRivalClub = computed(() =>
   (currentUser.value?.club || 'FC Barcelona') === 'FC Barcelona' ? 'Real Madrid' : 'FC Barcelona'
+);
+
+const ownLineupRecords = computed(() =>
+  records.value.filter(
+    (item) => item.secret_lineup && item.secret_lineup.trim().length > 0
+  )
 );
 
 const opponentLineupRecords = computed(() =>
@@ -723,6 +728,18 @@ async function refreshAll() {
 async function createTactic() {
   error.value = '';
   success.value = '';
+  const hasSecret = Boolean((tacticDraft.secret_lineup || '').trim());
+  const hasOpponent = Boolean((tacticDraft.opponent_lineup_analysis || '').trim());
+  if (!hasSecret && !hasOpponent) {
+    error.value = `Build a ${coachClub.value} Secret Lineup or a ${rivalClub.value} Opponent Lineup before saving.`;
+    return;
+  }
+  const resolvedTitle =
+    (tacticDraft.title || '').trim() ||
+    (hasSecret
+      ? `${coachClub.value} ${tacticDraft.formation || '4-3-3'} Match Plan`
+      : `${rivalClub.value} Opponent Analysis`);
+
   submitting.value = true;
   try {
     const res = await fetch('/api/v1/tactics', {
@@ -730,12 +747,12 @@ async function createTactic() {
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
       body: JSON.stringify({
-        title: tacticDraft.title,
+        title: resolvedTitle,
         opponent: rivalClub.value,
-        formation: tacticDraft.formation,
+        formation: tacticDraft.formation || '4-3-3',
         notes: tacticDraft.notes,
-        secret_lineup: tacticDraft.secret_lineup,
-        opponent_lineup_analysis: tacticDraft.opponent_lineup_analysis || null,
+        secret_lineup: hasSecret ? tacticDraft.secret_lineup.trim() : null,
+        opponent_lineup_analysis: hasOpponent ? tacticDraft.opponent_lineup_analysis.trim() : null,
         status: tacticDraft.status,
       }),
     });
@@ -812,25 +829,48 @@ async function updateCoachTactic() {
   }
 }
 
+async function deleteOwnLineup(item) {
+  error.value = '';
+  if (item.opponent_lineup_analysis && item.opponent_lineup_analysis.trim()) {
+    const res = await fetch(`/api/v1/tactics/${item.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ secret_lineup: '' }),
+    });
+    if (res.ok) {
+      await fetchTactics();
+    } else {
+      error.value = 'Failed to delete lineup';
+    }
+    return;
+  }
+  await deleteTactic(item.id);
+}
+
 async function deleteOpponentLineup(item) {
   error.value = '';
-  const res = await fetch(`/api/v1/tactics/${item.id}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify({
-      opponent_lineup_analysis: '',
-    }),
-  });
-  if (res.ok) {
-    if (tacticDraft.editingId === item.id) {
-      tacticDraft.opponent_lineup_analysis = '';
-      tacticDraft.opponentPlayersBySlot = {};
+  if (item.secret_lineup && item.secret_lineup.trim()) {
+    const res = await fetch(`/api/v1/tactics/${item.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        opponent_lineup_analysis: '',
+      }),
+    });
+    if (res.ok) {
+      if (tacticDraft.editingId === item.id) {
+        tacticDraft.opponent_lineup_analysis = '';
+        tacticDraft.opponentPlayersBySlot = {};
+      }
+      await fetchTactics();
+    } else {
+      error.value = 'Failed to delete opponent lineup';
     }
-    await fetchTactics();
-  } else {
-    error.value = 'Failed to delete opponent lineup';
+    return;
   }
+  await deleteTactic(item.id);
 }
 
 async function deleteTactic(id) {

@@ -57,15 +57,27 @@
         </button>
       </div>
 
-      <label class="inline-control">
-        <span>Formation</span>
-        <input
-          v-model.trim="localFormation"
-          placeholder="4-3-3"
-          @change="syncFormation"
-        />
-      </label>
+      <div class="pitch-inline-inputs">
+        <label class="inline-control inline-control-title">
+          <span>Match Plan Title</span>
+          <input
+            v-model.trim="tacticDraft.title"
+            :placeholder="isOpponentAnalysis ? `${rivalClubName} Scout Report` : `${ownClubName} Match Plan`"
+          />
+        </label>
+
+        <label class="inline-control">
+          <span>Formation</span>
+          <input
+            v-model.trim="localFormation"
+            placeholder="4-3-3"
+            @change="syncFormation"
+          />
+        </label>
+      </div>
     </div>
+
+    <div v-if="saveError" class="alert-error">{{ saveError }}</div>
 
     <div
       :class="['analysis-rule-banner', isOpponentAnalysis ? 'analysis-banner-opp' : 'analysis-banner-own']"
@@ -210,11 +222,16 @@
           </span>
           <span class="back-btn-text">Back to Tactical Board</span>
         </button>
-        <button type="button" class="primary apply-btn" @click="applyLineupToPlan">
+        <button type="button" class="secondary" @click="applyToDraftOnly">
+          Apply to Form Only
+        </button>
+        <button type="button" class="primary apply-btn" :disabled="savingLineup" @click="saveLineupDirectly">
           {{
-            isOpponentAnalysis
-              ? `Save to Opponent Lineup Slots Mentioned (Your Guess) Analysis (${assignedCount}/11)`
-              : `Save ${ownClubName} Lineup to Secret Starting Lineup (${assignedCount}/11)`
+            savingLineup
+              ? 'Saving Lineup...'
+              : isOpponentAnalysis
+                ? `Save ${rivalClubName} Opponent Lineup (${assignedCount}/11)`
+                : `Save ${ownClubName} Secret Lineup (${assignedCount}/11)`
           }}
         </button>
       </div>
@@ -226,7 +243,7 @@
 import { ref, computed, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import ClubLogo from '../components/ClubLogo.vue';
-import { tacticDraft, buildPitchData } from '../stores/tacticDraft';
+import { tacticDraft, resetTacticDraft, buildPitchData } from '../stores/tacticDraft';
 
 const router = useRouter();
 const isOpponentAnalysis = computed(() => tacticDraft.builderMode === 'opponent');
@@ -248,6 +265,8 @@ const activeSlotsMap = computed(() =>
 const activeSlotKey = ref(null);
 const editingName = ref('');
 const slotInputRef = ref(null);
+const savingLineup = ref(false);
+const saveError = ref('');
 
 const pitchData = computed(() => buildPitchData(localFormation.value));
 
@@ -335,20 +354,24 @@ function autoFillPreset() {
   activeSlotKey.value = null;
 }
 
-function applyLineupToPlan() {
+function collectOrderedLineup() {
   if (activeSlotKey.value) {
     saveSlotName(activeSlotKey.value);
   }
   syncFormation();
 
-  const ordered = pitchData.value.lines
+  return pitchData.value.lines
     .flat()
     .map((slot) => {
       const name = (activeSlotsMap.value[slot.key] || '').trim();
       return name ? `${slot.pos}: ${name}` : null;
     })
     .filter(Boolean);
+}
 
+function applyToDraftOnly() {
+  saveError.value = '';
+  const ordered = collectOrderedLineup();
   if (ordered.length > 0) {
     if (isOpponentAnalysis.value) {
       tacticDraft.opponent_lineup_analysis = `[${rivalClubName.value} Guess · ${pitchData.value.code}] ${ordered.join(' | ')}`;
@@ -358,5 +381,63 @@ function applyLineupToPlan() {
     }
   }
   router.push('/tactics');
+}
+
+async function saveLineupDirectly() {
+  saveError.value = '';
+  const ordered = collectOrderedLineup();
+  if (ordered.length === 0) {
+    saveError.value = `Add at least one player on the 2D pitch (or click Auto-Fill ${activeClubName.value} XI) before saving.`;
+    return;
+  }
+
+  if (isOpponentAnalysis.value) {
+    tacticDraft.opponent_lineup_analysis = `[${rivalClubName.value} Guess · ${pitchData.value.code}] ${ordered.join(' | ')}`;
+  } else {
+    tacticDraft.secret_lineup = ordered.join(' | ');
+    tacticDraft.opponent = rivalClubName.value;
+  }
+
+  const resolvedTitle =
+    (tacticDraft.title || '').trim() ||
+    (isOpponentAnalysis.value
+      ? `${rivalClubName.value} ${pitchData.value.code} Opponent Analysis`
+      : `${ownClubName.value} ${pitchData.value.code} Match Plan`);
+
+  savingLineup.value = true;
+  try {
+    const isEditingExisting = Boolean(tacticDraft.editingId);
+    const url = isEditingExisting ? `/api/v1/tactics/${tacticDraft.editingId}` : '/api/v1/tactics';
+    const method = isEditingExisting ? 'PUT' : 'POST';
+
+    const payload = {
+      title: resolvedTitle,
+      opponent: rivalClubName.value,
+      formation: tacticDraft.formation || pitchData.value.code || '4-3-3',
+      notes: tacticDraft.notes || null,
+      secret_lineup: (tacticDraft.secret_lineup || '').trim() || null,
+      opponent_lineup_analysis: (tacticDraft.opponent_lineup_analysis || '').trim() || null,
+      status: tacticDraft.status || 'READY',
+    };
+
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const body = await res.json();
+    if (!res.ok) {
+      saveError.value = body.detail || body.message || 'Could not save lineup to database.';
+      return;
+    }
+
+    resetTacticDraft(ownClubName.value);
+    router.push('/tactics');
+  } catch {
+    saveError.value = 'Unable to reach server while saving lineup.';
+  } finally {
+    savingLineup.value = false;
+  }
 }
 </script>
