@@ -8,7 +8,18 @@ from app.security import decrypt_secret, encrypt_secret, get_current_user
 router = APIRouter(prefix="/api/v1/tactics", tags=["Tactics"])
 
 
-def serialize_tactic(tactic_record: Tactic) -> dict:
+def rival_club_for(club_name: str) -> str:
+    return "Real Madrid" if (club_name or "FC Barcelona") == "FC Barcelona" else "FC Barcelona"
+
+
+def serialize_tactic(tactic_record: Tactic, owner_email: str | None = None, owner_club: str | None = None) -> dict:
+    resolved_email = owner_email
+    resolved_club = owner_club
+    if tactic_record.owner is not None:
+        if resolved_email is None:
+            resolved_email = tactic_record.owner.email
+        if resolved_club is None:
+            resolved_club = tactic_record.owner.club
     return TacticResponse(
         id=tactic_record.id,
         title=tactic_record.title,
@@ -16,55 +27,103 @@ def serialize_tactic(tactic_record: Tactic) -> dict:
         formation=tactic_record.formation,
         notes=tactic_record.notes,
         secret_lineup=decrypt_secret(tactic_record.secret_lineup),
+        opponent_lineup_analysis=tactic_record.opponent_lineup_analysis,
         status=tactic_record.status,
         owner_id=tactic_record.owner_id,
+        owner_email=resolved_email,
+        owner_club=resolved_club or "FC Barcelona",
         created_at=tactic_record.created_at,
         updated_at=tactic_record.updated_at,
     ).model_dump()
 
 
-def get_owned_tactic(tactic_id: int, owner_id: int, db: Session) -> Tactic:
-    tactic_record = db.query(Tactic).filter(Tactic.id == tactic_id, Tactic.owner_id == owner_id).first()
+def get_accessible_tactic(tactic_id: int, current_user: User, db: Session) -> Tactic:
+    tactic_record = db.query(Tactic).filter(Tactic.id == tactic_id).first()
     if not tactic_record:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tactic record not found")
+
+    if current_user.role == "admin":
+        owner = db.query(User).filter(User.id == tactic_record.owner_id).first()
+        if not owner or owner.manager_id != current_user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="This coach does not report to your Head Manager account",
+            )
+        return tactic_record
+
+    if tactic_record.owner_id != current_user.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tactic record not found")
     return tactic_record
 
 
 @router.post("", response_model=APIResponse, status_code=status.HTTP_201_CREATED)
 def create_tactic(tactic_in: TacticCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    if current_user.role == "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Head Managers review and edit underworking coaches' lineups rather than creating personal plans",
+        )
+
+    coach_club = current_user.club or "FC Barcelona"
+    expected_opponent = rival_club_for(coach_club)
+    if tactic_in.opponent != expected_opponent:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{coach_club} coaches can only save {coach_club} starting lineups against {expected_opponent}",
+        )
+
     new_tactic = Tactic(
         title=tactic_in.title,
-        opponent=tactic_in.opponent,
+        opponent=expected_opponent,
         formation=tactic_in.formation,
         notes=tactic_in.notes,
         secret_lineup=encrypt_secret(tactic_in.secret_lineup),
+        opponent_lineup_analysis=(tactic_in.opponent_lineup_analysis or "").strip() or None,
         status=tactic_in.status,
         owner_id=current_user.id,
     )
     db.add(new_tactic)
     db.commit()
     db.refresh(new_tactic)
-    return APIResponse(success=True, message="Tactic created", data=serialize_tactic(new_tactic))
+    return APIResponse(
+        success=True,
+        message="Tactic created",
+        data=serialize_tactic(new_tactic, current_user.email, coach_club),
+    )
 
 
 @router.get("", response_model=APIResponse)
 def list_tactics(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    if current_user.role == "admin":
+        rows = (
+            db.query(Tactic, User.email, User.club)
+            .join(User, Tactic.owner_id == User.id)
+            .filter(User.role == "user", User.manager_id == current_user.id)
+            .order_by(Tactic.created_at.desc())
+            .all()
+        )
+        items = []
+        for index in range(len(rows)):
+            tactic_obj, coach_email, coach_club = rows[index]
+            items.append(serialize_tactic(tactic_obj, coach_email, coach_club))
+        return APIResponse(success=True, message="Underworking coaches' tactics retrieved", data=items)
+
     records = db.query(Tactic).filter(Tactic.owner_id == current_user.id).order_by(Tactic.created_at.desc()).all()
     items = []
     for index in range(len(records)):
-        items.append(serialize_tactic(records[index]))
+        items.append(serialize_tactic(records[index], current_user.email, current_user.club))
     return APIResponse(success=True, message="Tactics retrieved", data=items)
 
 
 @router.get("/{tactic_id}", response_model=APIResponse)
 def get_tactic(tactic_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    record = get_owned_tactic(tactic_id, current_user.id, db)
+    record = get_accessible_tactic(tactic_id, current_user, db)
     return APIResponse(success=True, message="Tactic retrieved", data=serialize_tactic(record))
 
 
 @router.put("/{tactic_id}", response_model=APIResponse)
 def update_tactic(tactic_id: int, tactic_in: TacticUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    record = get_owned_tactic(tactic_id, current_user.id, db)
+    record = get_accessible_tactic(tactic_id, current_user, db)
     if tactic_in.title is not None:
         record.title = tactic_in.title
     if tactic_in.opponent is not None:
@@ -75,6 +134,8 @@ def update_tactic(tactic_id: int, tactic_in: TacticUpdate, db: Session = Depends
         record.notes = tactic_in.notes
     if tactic_in.secret_lineup is not None:
         record.secret_lineup = encrypt_secret(tactic_in.secret_lineup)
+    if tactic_in.opponent_lineup_analysis is not None:
+        record.opponent_lineup_analysis = tactic_in.opponent_lineup_analysis.strip() or None
     if tactic_in.status is not None:
         record.status = tactic_in.status
     db.commit()
@@ -84,7 +145,7 @@ def update_tactic(tactic_id: int, tactic_in: TacticUpdate, db: Session = Depends
 
 @router.delete("/{tactic_id}", response_model=APIResponse)
 def delete_tactic(tactic_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    record = get_owned_tactic(tactic_id, current_user.id, db)
+    record = get_accessible_tactic(tactic_id, current_user, db)
     db.delete(record)
     db.commit()
     return APIResponse(success=True, message="Tactic deleted", data={"deleted_id": tactic_id})

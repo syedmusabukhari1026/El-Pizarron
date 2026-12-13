@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Any
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class APIResponse(BaseModel):
@@ -13,6 +13,17 @@ class UserRegister(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=6, max_length=128)
     role: str = Field(default="user", pattern="^(user|admin)$")
+    club: str = Field(default="FC Barcelona", pattern="^(FC Barcelona|Real Madrid)$")
+    manager_email: EmailStr | None = None
+
+    @field_validator("manager_email", mode="before")
+    @classmethod
+    def normalize_optional_manager_email(cls, value):
+        if value is None:
+            return None
+        if isinstance(value, str) and value.strip() == "":
+            return None
+        return value.strip().lower() if isinstance(value, str) else value
 
 
 class UserLogin(BaseModel):
@@ -25,10 +36,17 @@ class PasswordChangeRequest(BaseModel):
     new_password: str = Field(..., min_length=6, max_length=128)
 
 
+class AssignCoachRequest(BaseModel):
+    coach_email: EmailStr
+
+
 class UserResponse(BaseModel):
     id: int
     email: EmailStr
     role: str
+    club: str = "FC Barcelona"
+    manager_id: int | None = None
+    manager_email: str | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -40,6 +58,7 @@ class TacticCreate(BaseModel):
     formation: str = Field(..., min_length=1, max_length=50)
     notes: str | None = None
     secret_lineup: str = Field(..., min_length=1)
+    opponent_lineup_analysis: str | None = None
     status: str = Field(default="DRAFT", max_length=30)
 
 
@@ -49,6 +68,7 @@ class TacticUpdate(BaseModel):
     formation: str | None = Field(default=None, min_length=1, max_length=50)
     notes: str | None = None
     secret_lineup: str | None = Field(default=None, min_length=1)
+    opponent_lineup_analysis: str | None = None
     status: str | None = Field(default=None, max_length=30)
 
 
@@ -59,8 +79,11 @@ class TacticResponse(BaseModel):
     formation: str
     notes: str | None
     secret_lineup: str
+    opponent_lineup_analysis: str | None = None
     status: str
     owner_id: int
+    owner_email: str | None = None
+    owner_club: str | None = None
     created_at: datetime
     updated_at: datetime
 
