@@ -6,8 +6,19 @@
 
     <div v-else-if="error" class="viewer-state-box">
       <div class="alert-error">{{ error }}</div>
-      <button type="button" class="secondary" @click="router.push('/tactics')">
-        ← Back to Tactical Board
+      <button type="button" class="clasico-back-btn" @click="router.push('/tactics')">
+        <span class="back-btn-icon" aria-hidden="true">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+            <path
+              d="M12.5 4.5L7 10L12.5 15.5"
+              stroke="currentColor"
+              stroke-width="2.3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
+        <span class="back-btn-text">Back to Tactical Board</span>
       </button>
     </div>
 
@@ -50,8 +61,19 @@
               Opponent Guess XI ({{ tactic.opponent }})
             </button>
           </div>
-          <button type="button" class="secondary" @click="router.push('/tactics')">
-            ← Back to Tactical Board
+          <button type="button" class="clasico-back-btn" @click="router.push('/tactics')">
+            <span class="back-btn-icon" aria-hidden="true">
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+                <path
+                  d="M12.5 4.5L7 10L12.5 15.5"
+                  stroke="currentColor"
+                  stroke-width="2.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </span>
+            <span class="back-btn-text">Back to Tactical Board</span>
           </button>
         </div>
       </div>

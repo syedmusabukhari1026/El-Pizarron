@@ -1,8 +1,8 @@
 <template>
   <div class="pitch-page">
-    <div class="pitch-topbar">
+    <div class="pitch-header-toprow">
       <div class="card-title-with-logo">
-        <ClubLogo :club="activeClubName" :size="38" />
+        <ClubLogo :club="activeClubName" :size="40" />
         <div>
           <h2>
             {{
@@ -11,7 +11,7 @@
                 : `${activeClubName} Secret Starting Lineup Builder`
             }}
           </h2>
-          <p class="subtitle">
+          <p class="subtitle pitch-header-sub">
             <template v-if="isOpponentAnalysis">
               Analyzing predicted <strong>{{ activeClubName }}</strong> XI — saving writes exclusively to
               <strong>Opponent Lineup Slots Mentioned (Your Guess) Analysis</strong>.
@@ -23,33 +23,48 @@
         </div>
       </div>
 
-      <div class="pitch-controls">
-        <div class="mode-toggle-group">
-          <button
-            type="button"
-            :class="['mode-tab-btn', !isOpponentAnalysis ? 'mode-tab-active' : '']"
-            @click="switchBuilderMode('own')"
-          >
-            My {{ ownClubName }} Lineup
-          </button>
-          <button
-            type="button"
-            :class="['mode-tab-btn', isOpponentAnalysis ? 'mode-tab-active-opp' : '']"
-            @click="switchBuilderMode('opponent')"
-          >
-            {{ rivalClubName }} Guess Analysis
-          </button>
-        </div>
+      <button type="button" class="clasico-back-btn" @click="router.push('/tactics')">
+        <span class="back-btn-icon" aria-hidden="true">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+            <path
+              d="M12.5 4.5L7 10L12.5 15.5"
+              stroke="currentColor"
+              stroke-width="2.3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
+        <span class="back-btn-text">Back to Tactical Board</span>
+      </button>
+    </div>
 
-        <label class="inline-control">
-          <span>Formation</span>
-          <input
-            v-model.trim="localFormation"
-            placeholder="4-3-3"
-            @change="syncFormation"
-          />
-        </label>
+    <div class="pitch-controls pitch-controls-bar">
+      <div class="mode-toggle-group">
+        <button
+          type="button"
+          :class="['mode-tab-btn', !isOpponentAnalysis ? 'mode-tab-active' : '']"
+          @click="switchBuilderMode('own')"
+        >
+          My {{ ownClubName }} Lineup
+        </button>
+        <button
+          type="button"
+          :class="['mode-tab-btn', isOpponentAnalysis ? 'mode-tab-active-opp' : '']"
+          @click="switchBuilderMode('opponent')"
+        >
+          {{ rivalClubName }} Guess Analysis
+        </button>
       </div>
+
+      <label class="inline-control">
+        <span>Formation</span>
+        <input
+          v-model.trim="localFormation"
+          placeholder="4-3-3"
+          @change="syncFormation"
+        />
+      </label>
     </div>
 
     <div
@@ -181,8 +196,19 @@
         </button>
       </div>
       <div class="pitch-footer-right">
-        <button type="button" class="secondary" @click="router.push('/tactics')">
-          Back
+        <button type="button" class="clasico-back-btn" @click="router.push('/tactics')">
+          <span class="back-btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
+              <path
+                d="M12.5 4.5L7 10L12.5 15.5"
+                stroke="currentColor"
+                stroke-width="2.3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </span>
+          <span class="back-btn-text">Back to Tactical Board</span>
         </button>
         <button type="button" class="primary apply-btn" @click="applyLineupToPlan">
           {{
