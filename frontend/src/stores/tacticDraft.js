@@ -205,22 +205,85 @@ export function buildPitchData(formationInput) {
   return { code: clean.toUpperCase(), subtitle, lines };
 }
 
+export function parseLineupEntries(lineupString) {
+  if (!lineupString) return [];
+  const cleanLineup = lineupString.replace(/^\[[^\]]+\]\s*/, '');
+  const parts = cleanLineup.split('|').map((s) => s.trim()).filter(Boolean);
+  return parts.map((part, idx) => {
+    const colonIdx = part.indexOf(':');
+    if (colonIdx !== -1) {
+      return {
+        pos: part.slice(0, colonIdx).trim().toUpperCase(),
+        name: part.slice(colonIdx + 1).trim(),
+      };
+    }
+    return { pos: `P${idx + 1}`, name: part };
+  }).filter((e) => e.name);
+}
+
+export function extractFormationFromAnalysis(analysisString, fallbackFormation = '4-3-3') {
+  if (!analysisString) return fallbackFormation || '4-3-3';
+  const match = analysisString.match(/\[[^\]]*·\s*([0-9]+(?:-[0-9]+)+)\]/);
+  if (match && match[1]) return match[1];
+  return fallbackFormation || '4-3-3';
+}
+
+export function hydrateSlotsFromLineup(formation, lineupString) {
+  const pitch = buildPitchData(formation);
+  const flatSlots = pitch.lines.flat();
+  const mapped = {};
+  if (!lineupString) return mapped;
+
+  const entries = parseLineupEntries(lineupString);
+  const unmatched = [];
+  for (const entry of entries) {
+    const match = flatSlots.find((s) => s.pos === entry.pos && !mapped[s.key]);
+    if (match) {
+      mapped[match.key] = entry.name;
+    } else {
+      unmatched.push(entry);
+    }
+  }
+  for (const entry of unmatched) {
+    const emptySlot = flatSlots.find((s) => !mapped[s.key]);
+    if (emptySlot) {
+      mapped[emptySlot.key] = entry.name;
+    }
+  }
+  return mapped;
+}
+
 export const tacticDraft = reactive({
+  editingId: null,
+  ownerLabel: '',
+  coachClub: 'FC Barcelona',
+  builderMode: 'own', // 'own' = Coach's own Club XI | 'opponent' = Opponent Lineup Slots Mentioned (Your Guess) Analysis
   title: '',
   opponent: 'Real Madrid',
   formation: '4-3-3',
+  opponentFormation: '4-3-3',
   notes: '',
   secret_lineup: '',
+  opponent_lineup_analysis: '',
   status: 'READY',
-  playersBySlot: {},
+  ownPlayersBySlot: {},
+  opponentPlayersBySlot: {},
 });
 
-export function resetTacticDraft() {
+export function resetTacticDraft(coachClub = 'FC Barcelona') {
+  const resolvedClub = coachClub || 'FC Barcelona';
+  tacticDraft.editingId = null;
+  tacticDraft.ownerLabel = '';
+  tacticDraft.coachClub = resolvedClub;
+  tacticDraft.builderMode = 'own';
   tacticDraft.title = '';
-  tacticDraft.opponent = 'Real Madrid';
+  tacticDraft.opponent = resolvedClub === 'FC Barcelona' ? 'Real Madrid' : 'FC Barcelona';
   tacticDraft.formation = '4-3-3';
+  tacticDraft.opponentFormation = '4-3-3';
   tacticDraft.notes = '';
   tacticDraft.secret_lineup = '';
+  tacticDraft.opponent_lineup_analysis = '';
   tacticDraft.status = 'READY';
-  tacticDraft.playersBySlot = {};
+  tacticDraft.ownPlayersBySlot = {};
+  tacticDraft.opponentPlayersBySlot = {};
 }

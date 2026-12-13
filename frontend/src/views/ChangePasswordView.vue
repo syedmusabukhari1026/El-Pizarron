@@ -1,15 +1,20 @@
 <template>
   <div class="auth-wrap">
-    <div class="card card-madrid">
+    <div class="card card-madrid auth-glass-card">
+      <div class="auth-crest-banner">
+        <ClubLogo club="FC Barcelona" :size="28" />
+        <div class="rivalry-mini-header">CREDENTIAL SECURITY</div>
+        <ClubLogo club="Real Madrid" :size="28" />
+      </div>
       <h2>Change Coach Password</h2>
       <p class="subtitle">Rotate your bcrypt credentials stored in PostgreSQL.</p>
       <div v-if="error" class="alert-error">{{ error }}</div>
       <div v-if="success" class="alert-success">{{ success }}</div>
       <form @submit.prevent="submitChangePassword">
-        <label>Current Password</label>
+        <label>Current Password:</label>
         <input v-model="oldPassword" type="password" placeholder="••••••••" required />
 
-        <label>New Password (minimum 6 characters)</label>
+        <label>New Password (minimum 6 characters):</label>
         <input v-model="newPassword" type="password" minlength="6" placeholder="••••••••" required />
 
         <button class="primary" type="submit" :disabled="submitting">
@@ -22,6 +27,7 @@
 
 <script setup>
 import { ref } from 'vue';
+import ClubLogo from '../components/ClubLogo.vue';
 
 const oldPassword = ref('');
 const newPassword = ref('');
@@ -49,7 +55,7 @@ async function submitChangePassword() {
     });
     const body = await res.json();
     if (!res.ok) {
-      error.value = body.message || 'Password update failed';
+      error.value = body.detail || body.message || 'Password update failed';
       return;
     }
     success.value = body.message || 'Password updated successfully';

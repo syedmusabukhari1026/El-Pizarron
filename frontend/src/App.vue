@@ -2,17 +2,22 @@
   <div class="app-shell">
     <div class="rivalry-stripe"></div>
     <nav class="nav">
-      <div class="brand">
-        <span class="crest-split">
-          <span class="crest-fcb">FCB</span>
-          <span class="crest-rma">RMA</span>
+      <router-link to="/tactics" class="brand brand-link">
+        <span class="nav-crest-pair">
+          <ClubLogo club="FC Barcelona" :size="30" />
+          <span class="nav-vs-dot">VS</span>
+          <ClubLogo club="Real Madrid" :size="30" />
         </span>
-        <span>El-Pizarron · El Clásico</span>
-      </div>
+        <span class="brand-title-wrap">
+          <span class="brand-main">EL-PIZARRÓN</span>
+          <span class="brand-sub">EL CLÁSICO · BLAUGRANA vs BLANCO</span>
+        </span>
+      </router-link>
       <div class="nav-links">
         <template v-if="user">
           <span class="user-pill">
-            {{ user.email }}
+            <ClubLogo :club="user.club || 'FC Barcelona'" :size="18" />
+            <span>{{ user.email }}</span>
             <span class="role-tag">{{ user.role }}</span>
           </span>
           <router-link to="/tactics">Tactical Board</router-link>
@@ -25,22 +30,28 @@
         </template>
       </div>
     </nav>
-    <main class="container">
+    <main :class="['container', isLoginRoute ? 'container-login' : '']">
       <router-view @auth-changed="loadUser" />
     </main>
     <footer class="footer">
-      El-Pizarron Matchday Tactical System · FC Barcelona vs Real Madrid Edition
+      <div class="footer-inner">
+        <ClubLogo club="FC Barcelona" :size="20" />
+        <span>El-Pizarrón Matchday Tactical System · FC Barcelona vs Real Madrid Edition</span>
+        <ClubLogo club="Real Madrid" :size="20" />
+      </div>
     </footer>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
+import ClubLogo from './components/ClubLogo.vue';
 
 const router = useRouter();
 const route = useRoute();
 const user = ref(null);
+const isLoginRoute = computed(() => route.path === '/login');
 
 async function loadUser() {
   try {
