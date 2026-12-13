@@ -31,7 +31,8 @@ router.beforeEach(async (to) => {
   }
 
   if (to.meta.requiresAuth && !authenticated) {
-    return '/login';
+    const forceRegister = localStorage.getItem('elpizarron_force_register') === '1';
+    return forceRegister ? '/register' : '/login';
   }
   if (to.meta.guestOnly && authenticated) {
     return '/tactics';

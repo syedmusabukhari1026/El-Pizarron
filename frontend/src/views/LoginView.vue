@@ -129,6 +129,7 @@ async function submitLogin() {
       error.value = body.detail || body.message || 'Invalid email or password';
       return;
     }
+    localStorage.removeItem('elpizarron_force_register');
     emit('auth-changed');
     router.push('/tactics');
   } catch {

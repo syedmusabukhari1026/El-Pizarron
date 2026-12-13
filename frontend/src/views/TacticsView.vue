@@ -108,7 +108,7 @@
           <h2>New {{ coachClub }} Match Plan</h2>
         </div>
         <p class="subtitle">
-          Only <strong>{{ coachClub }}</strong> lineups save to Secret Starting Lineup; <strong>{{ rivalClub }}</strong> lineups save to Opponent Guess Analysis.
+          Only <strong>{{ coachClub }}</strong> lineups save to Secret Starting Lineup; <strong>{{ rivalClub }}</strong> lineups save to Opponent Lineups.
         </p>
         <div v-if="error" class="alert-error">{{ error }}</div>
         <div v-if="success" class="alert-success">{{ success }}</div>
@@ -168,98 +168,154 @@
         </form>
       </section>
 
-      <section class="card card-madrid">
-        <div class="plans-header-row">
-          <div class="card-title-with-logo">
-            <ClubLogo :club="coachClub" :size="30" />
-            <div>
-              <h2>My {{ coachClub }} Tactical Plans ({{ records.length }})</h2>
-              <p class="subtitle">
-                Encrypted {{ coachClub }} starting XI + {{ rivalClub }} predicted lineup analysis.
-              </p>
+      <div class="plans-stack">
+        <!-- BOX 1: Club's Own Secret Starting Lineups -->
+        <section class="card card-madrid">
+          <div class="plans-header-row">
+            <div class="card-title-with-logo">
+              <ClubLogo :club="coachClub" :size="30" />
+              <div>
+                <h2>My {{ coachClub }} Tactical Plans ({{ records.length }})</h2>
+                <p class="subtitle">
+                  Encrypted {{ coachClub }} Secret Starting Lineups decrypted from PostgreSQL.
+                </p>
+              </div>
             </div>
+            <span class="scope-pill scope-user">
+              MGR: {{ currentUser?.manager_email || 'UNASSIGNED' }}
+            </span>
           </div>
-          <span class="scope-pill scope-user">
-            MGR: {{ currentUser?.manager_email || 'UNASSIGNED' }}
-          </span>
-        </div>
 
-        <div class="table-toolbar">
-          <span class="toolbar-hint">Click <strong>See Lineup</strong> to inspect the full 2D pitch sheet.</span>
-          <button type="button" class="secondary" @click="refreshAll">Refresh</button>
-        </div>
+          <div class="table-toolbar">
+            <span class="toolbar-hint">Click <strong>See Lineup</strong> to view your {{ coachClub }} Starting XI on the 2D pitch.</span>
+            <button type="button" class="secondary" @click="refreshAll">Refresh</button>
+          </div>
 
-        <p v-if="loading" class="empty-state-msg">Loading stored records...</p>
-        <p v-else-if="records.length === 0" class="empty-state-msg">No {{ coachClub }} tactical plans saved yet.</p>
-        <div v-else class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Plan Title</th>
-                <th>Opponent</th>
-                <th>Formation</th>
-                <th>Secret Starting Lineup ({{ coachClub }})</th>
-                <th>Opponent Guess Analysis</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="item in records" :key="item.id">
-                <td class="id-cell">#{{ item.id }}</td>
-                <td><strong class="plan-title-text">{{ item.title }}</strong></td>
-                <td>
-                  <span :class="['club-badge', clubClass(item.opponent)]">
-                    <ClubLogo :club="item.opponent" :size="16" />
-                    <span>{{ item.opponent }}</span>
-                  </span>
-                </td>
-                <td>
-                  <span class="formation-pill">{{ item.formation }}</span>
-                </td>
-                <td>
-                  <div class="see-lineup-cell">
-                    <button
-                      type="button"
-                      class="see-lineup-btn"
-                      @click="viewFullLineup(item.id, 'own')"
-                    >
-                      See Lineup
-                    </button>
-                    <span class="lineup-count-note">
-                      {{ countLineupPlayers(item.secret_lineup) }} players · 2D Pitch
+          <p v-if="loading" class="empty-state-msg">Loading stored records...</p>
+          <p v-else-if="records.length === 0" class="empty-state-msg">No {{ coachClub }} tactical plans saved yet.</p>
+          <div v-else class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Plan Title</th>
+                  <th>Opponent</th>
+                  <th>Formation</th>
+                  <th>Secret Starting Lineup ({{ coachClub }})</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in records" :key="item.id">
+                  <td class="id-cell">#{{ item.id }}</td>
+                  <td><strong class="plan-title-text">{{ item.title }}</strong></td>
+                  <td>
+                    <span :class="['club-badge', clubClass(item.opponent)]">
+                      <ClubLogo :club="item.opponent" :size="16" />
+                      <span>{{ item.opponent }}</span>
                     </span>
-                  </div>
-                </td>
-                <td>
-                  <div v-if="item.opponent_lineup_analysis" class="see-lineup-cell">
-                    <button
-                      type="button"
-                      class="see-lineup-btn see-guess-btn"
-                      @click="viewFullLineup(item.id, 'opponent')"
-                    >
-                      See Guess XI
-                    </button>
-                    <span class="lineup-count-note">
-                      {{ countLineupPlayers(item.opponent_lineup_analysis) }} slots predicted
+                  </td>
+                  <td>
+                    <span class="formation-pill">{{ item.formation }}</span>
+                  </td>
+                  <td>
+                    <div class="see-lineup-cell">
+                      <button
+                        type="button"
+                        class="see-lineup-btn"
+                        @click="viewFullLineup(item.id, 'own')"
+                      >
+                        See Lineup
+                      </button>
+                      <span class="lineup-count-note">
+                        {{ countLineupPlayers(item.secret_lineup) }} players · 2D Pitch
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    <span :class="['badge', item.status === 'READY' ? 'badge-ready' : 'badge-draft']">
+                      {{ item.status }}
                     </span>
-                  </div>
-                  <span v-else class="muted-cell">No opponent guess saved</span>
-                </td>
-                <td>
-                  <span :class="['badge', item.status === 'READY' ? 'badge-ready' : 'badge-draft']">
-                    {{ item.status }}
-                  </span>
-                </td>
-                <td>
-                  <button class="danger" @click="deleteTactic(item.id)">Delete</button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+                  </td>
+                  <td>
+                    <button type="button" class="danger" @click="deleteTactic(item.id)">Delete</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- BOX 2: Separate Opponent Predicted Lineups Box -->
+        <section class="card card-opponent-box">
+          <div class="plans-header-row">
+            <div class="card-title-with-logo">
+              <ClubLogo :club="rivalClub" :size="30" />
+              <div>
+                <h2>Opponent Lineups · {{ rivalClub }} Analysis ({{ opponentLineupRecords.length }})</h2>
+                <p class="subtitle">
+                  Your predicted <strong>{{ rivalClub }}</strong> starting XI lineups for match preparation.
+                </p>
+              </div>
+            </div>
+            <span class="scope-pill scope-admin">OPPONENT XI</span>
+          </div>
+
+          <p v-if="loading" class="empty-state-msg">Loading opponent lineups...</p>
+          <p v-else-if="opponentLineupRecords.length === 0" class="empty-state-msg">
+            No {{ rivalClub }} opponent lineups saved yet. Click <strong>Make {{ rivalClub }} Lineup</strong> on the left to add one.
+          </p>
+          <div v-else class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Match Plan</th>
+                  <th>Opponent Club</th>
+                  <th>Formation</th>
+                  <th>Opponent Predicted Lineup</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in opponentLineupRecords" :key="`opp-${item.id}`">
+                  <td class="id-cell">#{{ item.id }}</td>
+                  <td><strong class="plan-title-text">{{ item.title }}</strong></td>
+                  <td>
+                    <span :class="['club-badge', clubClass(item.opponent)]">
+                      <ClubLogo :club="item.opponent" :size="16" />
+                      <span>{{ item.opponent }}</span>
+                    </span>
+                  </td>
+                  <td>
+                    <span class="formation-pill">{{ getOpponentFormation(item) }}</span>
+                  </td>
+                  <td>
+                    <div class="see-lineup-cell">
+                      <button
+                        type="button"
+                        class="see-lineup-btn"
+                        @click="viewFullLineup(item.id, 'opponent')"
+                      >
+                        See Lineup
+                      </button>
+                      <span class="lineup-count-note">
+                        {{ countLineupPlayers(item.opponent_lineup_analysis) }} players · 2D Pitch
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    <button type="button" class="danger" @click="deleteOpponentLineup(item)">
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
     </div>
 
     <!-- ADMIN VIEW (role === 'admin'): Underworking Coaches' Lineups Only (No Creation Form) -->
@@ -336,116 +392,175 @@
         </form>
       </section>
 
-      <section class="card card-madrid">
-        <div class="plans-header-row">
-          <div class="card-title-with-logo">
-            <ClubLogo :club="currentUser?.club || 'FC Barcelona'" :size="30" />
-            <div>
-              <h2>Underworking Coaches' Tactical Plans ({{ records.length }})</h2>
-              <p class="subtitle">
-                Showing only tactical plans submitted by coaches reporting to <strong>{{ currentUser?.email }}</strong>.
-              </p>
+      <div class="plans-stack">
+        <section class="card card-madrid">
+          <div class="plans-header-row">
+            <div class="card-title-with-logo">
+              <ClubLogo :club="currentUser?.club || 'FC Barcelona'" :size="30" />
+              <div>
+                <h2>Underworking Coaches' Tactical Plans ({{ records.length }})</h2>
+                <p class="subtitle">
+                  Showing only tactical plans submitted by coaches reporting to <strong>{{ currentUser?.email }}</strong>.
+                </p>
+              </div>
             </div>
+            <span class="scope-pill scope-admin">UNDERWORKING STAFF</span>
           </div>
-          <span class="scope-pill scope-admin">UNDERWORKING STAFF</span>
-        </div>
 
-        <div v-if="success && !tacticDraft.editingId" class="alert-success">{{ success }}</div>
-        <div v-if="error && !tacticDraft.editingId" class="alert-error">{{ error }}</div>
+          <div v-if="success && !tacticDraft.editingId" class="alert-success">{{ success }}</div>
+          <div v-if="error && !tacticDraft.editingId" class="alert-error">{{ error }}</div>
 
-        <div class="table-toolbar">
-          <span class="toolbar-hint">Click <strong>See Lineup</strong> to inspect any coach's full 2D formation pitch.</span>
-          <button type="button" class="secondary" @click="refreshAll">Refresh</button>
-        </div>
+          <div class="table-toolbar">
+            <span class="toolbar-hint">Click <strong>See Lineup</strong> to inspect any coach's full 2D formation pitch.</span>
+            <button type="button" class="secondary" @click="refreshAll">Refresh</button>
+          </div>
 
-        <p v-if="loading" class="empty-state-msg">Loading underworking coaches' plans...</p>
-        <p v-else-if="records.length === 0" class="empty-state-msg">
-          No tactical plans from your underworking coaches yet. Assign a coach above or have your coach submit a plan.
-        </p>
-        <div v-else class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Underworking Coach</th>
-                <th>Plan Title</th>
-                <th>Opponent</th>
-                <th>Formation</th>
-                <th>Secret Starting Lineup</th>
-                <th>Opponent Guess Analysis</th>
-                <th>Status</th>
-                <th>Admin Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="item in records"
-                :key="item.id"
-                :class="{ 'row-editing': tacticDraft.editingId === item.id }"
-              >
-                <td class="id-cell">#{{ item.id }}</td>
-                <td>
-                  <span class="owner-chip">
-                    {{ resolveOwner(item) }}
-                  </span>
-                </td>
-                <td><strong class="plan-title-text">{{ item.title }}</strong></td>
-                <td>
-                  <span :class="['club-badge', clubClass(item.opponent)]">
-                    <ClubLogo :club="item.opponent" :size="16" />
-                    <span>{{ item.opponent }}</span>
-                  </span>
-                </td>
-                <td>
-                  <span class="formation-pill">{{ item.formation }}</span>
-                </td>
-                <td>
-                  <div class="see-lineup-cell">
-                    <button
-                      type="button"
-                      class="see-lineup-btn"
-                      @click="viewFullLineup(item.id, 'own')"
-                    >
-                      See Lineup
-                    </button>
-                    <span class="lineup-count-note">
-                      {{ countLineupPlayers(item.secret_lineup) }} players · 2D Pitch
+          <p v-if="loading" class="empty-state-msg">Loading underworking coaches' plans...</p>
+          <p v-else-if="records.length === 0" class="empty-state-msg">
+            No tactical plans from your underworking coaches yet. Assign a coach above or have your coach submit a plan.
+          </p>
+          <div v-else class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Underworking Coach</th>
+                  <th>Plan Title</th>
+                  <th>Opponent</th>
+                  <th>Formation</th>
+                  <th>Secret Starting Lineup</th>
+                  <th>Status</th>
+                  <th>Admin Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="item in records"
+                  :key="item.id"
+                  :class="{ 'row-editing': tacticDraft.editingId === item.id }"
+                >
+                  <td class="id-cell">#{{ item.id }}</td>
+                  <td>
+                    <span class="owner-chip">
+                      {{ resolveOwner(item) }}
                     </span>
-                  </div>
-                </td>
-                <td>
-                  <div v-if="item.opponent_lineup_analysis" class="see-lineup-cell">
-                    <button
-                      type="button"
-                      class="see-lineup-btn see-guess-btn"
-                      @click="viewFullLineup(item.id, 'opponent')"
-                    >
-                      See Guess XI
-                    </button>
-                    <span class="lineup-count-note">
-                      {{ countLineupPlayers(item.opponent_lineup_analysis) }} slots predicted
+                  </td>
+                  <td><strong class="plan-title-text">{{ item.title }}</strong></td>
+                  <td>
+                    <span :class="['club-badge', clubClass(item.opponent)]">
+                      <ClubLogo :club="item.opponent" :size="16" />
+                      <span>{{ item.opponent }}</span>
                     </span>
-                  </div>
-                  <span v-else class="muted-cell">None</span>
-                </td>
-                <td>
-                  <span :class="['badge', item.status === 'READY' ? 'badge-ready' : 'badge-draft']">
-                    {{ item.status }}
-                  </span>
-                </td>
-                <td class="action-cell">
-                  <button type="button" class="secondary edit-row-btn" @click="startAdminEdit(item)">
-                    Edit
-                  </button>
-                  <button type="button" class="danger" @click="deleteTactic(item.id)">
-                    Delete
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+                  </td>
+                  <td>
+                    <span class="formation-pill">{{ item.formation }}</span>
+                  </td>
+                  <td>
+                    <div class="see-lineup-cell">
+                      <button
+                        type="button"
+                        class="see-lineup-btn"
+                        @click="viewFullLineup(item.id, 'own')"
+                      >
+                        See Lineup
+                      </button>
+                      <span class="lineup-count-note">
+                        {{ countLineupPlayers(item.secret_lineup) }} players · 2D Pitch
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    <span :class="['badge', item.status === 'READY' ? 'badge-ready' : 'badge-draft']">
+                      {{ item.status }}
+                    </span>
+                  </td>
+                  <td class="action-cell">
+                    <button type="button" class="secondary edit-row-btn" @click="startAdminEdit(item)">
+                      Edit
+                    </button>
+                    <button type="button" class="danger" @click="deleteTactic(item.id)">
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Admin Box 2: Underworking Coaches' Opponent Predicted Lineups -->
+        <section class="card card-opponent-box">
+          <div class="plans-header-row">
+            <div class="card-title-with-logo">
+              <ClubLogo :club="adminRivalClub" :size="30" />
+              <div>
+                <h2>Opponent Lineups · Staff Predictions ({{ opponentLineupRecords.length }})</h2>
+                <p class="subtitle">
+                  Opponent starting XI predictions submitted by your underworking coaches.
+                </p>
+              </div>
+            </div>
+            <span class="scope-pill scope-admin">OPPONENT XI</span>
+          </div>
+
+          <p v-if="loading" class="empty-state-msg">Loading opponent lineups...</p>
+          <p v-else-if="opponentLineupRecords.length === 0" class="empty-state-msg">
+            No opponent predicted lineups submitted by underworking coaches yet.
+          </p>
+          <div v-else class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Underworking Coach</th>
+                  <th>Match Plan</th>
+                  <th>Opponent Club</th>
+                  <th>Formation</th>
+                  <th>Opponent Predicted Lineup</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in opponentLineupRecords" :key="`admin-opp-${item.id}`">
+                  <td class="id-cell">#{{ item.id }}</td>
+                  <td>
+                    <span class="owner-chip">{{ resolveOwner(item) }}</span>
+                  </td>
+                  <td><strong class="plan-title-text">{{ item.title }}</strong></td>
+                  <td>
+                    <span :class="['club-badge', clubClass(item.opponent)]">
+                      <ClubLogo :club="item.opponent" :size="16" />
+                      <span>{{ item.opponent }}</span>
+                    </span>
+                  </td>
+                  <td>
+                    <span class="formation-pill">{{ getOpponentFormation(item) }}</span>
+                  </td>
+                  <td>
+                    <div class="see-lineup-cell">
+                      <button
+                        type="button"
+                        class="see-lineup-btn"
+                        @click="viewFullLineup(item.id, 'opponent')"
+                      >
+                        See Lineup
+                      </button>
+                      <span class="lineup-count-note">
+                        {{ countLineupPlayers(item.opponent_lineup_analysis) }} players · 2D Pitch
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    <button type="button" class="danger" @click="deleteOpponentLineup(item)">
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
     </div>
   </div>
 </template>
@@ -459,6 +574,7 @@ import {
   resetTacticDraft,
   hydrateSlotsFromLineup,
   parseLineupEntries,
+  extractFormationFromAnalysis,
 } from '../stores/tacticDraft';
 
 const router = useRouter();
@@ -477,9 +593,22 @@ const success = ref('');
 const isAdmin = computed(() => (currentUser.value?.role || '').toLowerCase() === 'admin');
 const coachClub = computed(() => currentUser.value?.club || 'FC Barcelona');
 const rivalClub = computed(() => (coachClub.value === 'FC Barcelona' ? 'Real Madrid' : 'FC Barcelona'));
+const adminRivalClub = computed(() =>
+  (currentUser.value?.club || 'FC Barcelona') === 'FC Barcelona' ? 'Real Madrid' : 'FC Barcelona'
+);
+
+const opponentLineupRecords = computed(() =>
+  records.value.filter(
+    (item) => item.opponent_lineup_analysis && item.opponent_lineup_analysis.trim().length > 0
+  )
+);
 
 function countLineupPlayers(lineupStr) {
   return parseLineupEntries(lineupStr).length;
+}
+
+function getOpponentFormation(item) {
+  return extractFormationFromAnalysis(item.opponent_lineup_analysis, item.formation);
 }
 
 function viewFullLineup(tacticId, tab = 'own') {
@@ -605,7 +734,7 @@ async function createTactic() {
       error.value = body.detail || body.message || 'Failed to save tactic';
       return;
     }
-    success.value = `${coachClub.value} tactic saved with opponent guess analysis.`;
+    success.value = `${coachClub.value} tactic saved.`;
     resetTacticDraft(coachClub.value);
     await fetchTactics();
   } catch {
@@ -670,6 +799,27 @@ async function updateCoachTactic() {
     error.value = 'Unable to reach server';
   } finally {
     submitting.value = false;
+  }
+}
+
+async function deleteOpponentLineup(item) {
+  error.value = '';
+  const res = await fetch(`/api/v1/tactics/${item.id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({
+      opponent_lineup_analysis: '',
+    }),
+  });
+  if (res.ok) {
+    if (tacticDraft.editingId === item.id) {
+      tacticDraft.opponent_lineup_analysis = '';
+      tacticDraft.opponentPlayersBySlot = {};
+    }
+    await fetchTactics();
+  } else {
+    error.value = 'Failed to delete opponent lineup';
   }
 }
 

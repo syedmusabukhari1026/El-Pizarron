@@ -8,6 +8,9 @@
       </div>
       <h2>Create Coaching Account</h2>
       <p class="subtitle">Select your club, role, and optional Head Manager username/email.</p>
+      <div v-if="wasAccountDeleted" class="alert-success">
+        Previous account deleted. Create a new coaching account below to enter El-Pizarrón.
+      </div>
       <div v-if="error" class="alert-error">{{ error }}</div>
 
       <form @submit.prevent="submitRegister">
@@ -63,6 +66,7 @@ const club = ref('FC Barcelona');
 const managerEmail = ref('');
 const error = ref('');
 const submitting = ref(false);
+const wasAccountDeleted = ref(localStorage.getItem('elpizarron_force_register') === '1');
 
 async function submitRegister() {
   error.value = '';
@@ -85,6 +89,7 @@ async function submitRegister() {
       error.value = body.detail || body.message || 'Registration failed';
       return;
     }
+    localStorage.removeItem('elpizarron_force_register');
     emit('auth-changed');
     router.push('/tactics');
   } catch {

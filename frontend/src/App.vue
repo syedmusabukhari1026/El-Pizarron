@@ -23,6 +23,9 @@
           <router-link to="/tactics">Tactical Board</router-link>
           <router-link to="/change-password">Password</router-link>
           <button class="logout-btn" @click="handleLogout">Logout</button>
+          <button class="delete-account-btn" :disabled="deletingAccount" @click="handleDeleteAccount">
+            {{ deletingAccount ? 'Deleting...' : 'Delete Account' }}
+          </button>
         </template>
         <template v-else>
           <router-link to="/login">Login</router-link>
@@ -47,10 +50,12 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import ClubLogo from './components/ClubLogo.vue';
+import { resetTacticDraft } from './stores/tacticDraft';
 
 const router = useRouter();
 const route = useRoute();
 const user = ref(null);
+const deletingAccount = ref(false);
 const isLoginRoute = computed(() => route.path === '/login');
 
 async function loadUser() {
@@ -71,6 +76,29 @@ async function handleLogout() {
   await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'include' });
   user.value = null;
   router.push('/login');
+}
+
+async function handleDeleteAccount() {
+  const confirmed = window.confirm(
+    'Permanently delete your account and all saved tactical plans? Next time you enter El-Pizarrón you will register a brand-new account.'
+  );
+  if (!confirmed) return;
+
+  deletingAccount.value = true;
+  try {
+    const res = await fetch('/api/v1/auth/account', {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+    if (res.ok) {
+      user.value = null;
+      resetTacticDraft();
+      localStorage.setItem('elpizarron_force_register', '1');
+      router.push('/register');
+    }
+  } finally {
+    deletingAccount.value = false;
+  }
 }
 
 onMounted(loadUser);
