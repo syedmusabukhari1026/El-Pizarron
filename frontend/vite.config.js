@@ -3,6 +3,9 @@ import vue from '@vitejs/plugin-vue';
 
 export default defineConfig({
   plugins: [vue()],
+  define: {
+    __SERVER_BOOT_ID__: JSON.stringify(String(Date.now())),
+  },
   server: {
     host: '0.0.0.0',
     port: 5173,

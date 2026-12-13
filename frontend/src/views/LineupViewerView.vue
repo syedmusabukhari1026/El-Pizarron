@@ -82,10 +82,10 @@
         :class="['analysis-rule-banner', activeTab === 'opponent' ? 'analysis-banner-opp' : 'analysis-banner-own']"
       >
         <template v-if="activeTab === 'opponent'">
-          <strong>OPPONENT GUESS ANALYSIS:</strong> Predicted {{ tactic.opponent }} XI saved for match plan #{{ tactic.id }}.
+          <strong>OPPONENT GUESS ANALYSIS:</strong> Predicted {{ tactic.opponent }} XI saved for match plan #{{ displayNum }}.
         </template>
         <template v-else>
-          <strong>SECRET STARTING LINEUP:</strong> Encrypted {{ ownClubName }} Starting XI decrypted from PostgreSQL for match plan #{{ tactic.id }}.
+          <strong>SECRET STARTING LINEUP:</strong> Encrypted {{ ownClubName }} Starting XI decrypted from PostgreSQL for match plan #{{ displayNum }}.
         </template>
       </div>
 
@@ -215,6 +215,7 @@ const tactic = ref(null);
 const loading = ref(true);
 const error = ref('');
 const activeTab = ref(route.query.tab === 'opponent' ? 'opponent' : 'own');
+const displayNum = computed(() => route.query.num || 1);
 
 const ownClubName = computed(() => {
   if (!tactic.value) return 'FC Barcelona';

@@ -2,7 +2,7 @@
   <div class="app-shell">
     <div class="rivalry-stripe"></div>
     <nav class="nav">
-      <router-link to="/tactics" class="brand brand-link">
+      <router-link :to="user ? '/tactics' : '/login'" class="brand brand-link">
         <span class="nav-crest-pair">
           <ClubLogo club="FC Barcelona" :size="30" />
           <span class="nav-vs-dot">VS</span>
@@ -51,6 +51,7 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import ClubLogo from './components/ClubLogo.vue';
 import { resetTacticDraft } from './stores/tacticDraft';
+import { isTabAuthenticated, clearTabAuthenticated } from './stores/tabSession';
 
 const router = useRouter();
 const route = useRoute();
@@ -59,6 +60,10 @@ const deletingAccount = ref(false);
 const isLoginRoute = computed(() => route.path === '/login');
 
 async function loadUser() {
+  if (!isTabAuthenticated()) {
+    user.value = null;
+    return;
+  }
   try {
     const res = await fetch('/api/v1/auth/me', { credentials: 'include' });
     if (res.ok) {
@@ -67,6 +72,7 @@ async function loadUser() {
       localStorage.removeItem('elpizarron_force_register');
     } else {
       user.value = null;
+      clearTabAuthenticated();
     }
   } catch {
     user.value = null;
@@ -74,6 +80,8 @@ async function loadUser() {
 }
 
 async function handleLogout() {
+  clearTabAuthenticated();
+  resetTacticDraft();
   await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'include' });
   user.value = null;
   router.push('/login');
@@ -92,6 +100,7 @@ async function handleDeleteAccount() {
       credentials: 'include',
     });
     if (res.ok) {
+      clearTabAuthenticated();
       user.value = null;
       resetTacticDraft();
       localStorage.setItem('elpizarron_force_register', '1');

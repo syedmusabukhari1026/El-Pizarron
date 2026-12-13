@@ -84,6 +84,7 @@
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import ClubLogo from '../components/ClubLogo.vue';
+import { markTabAuthenticated } from '../stores/tabSession';
 
 const emit = defineEmits(['auth-changed']);
 const router = useRouter();
@@ -139,6 +140,7 @@ async function submitRegister() {
       error.value = extractErrorMessage(body);
       return;
     }
+    markTabAuthenticated();
     localStorage.removeItem('elpizarron_force_register');
     emit('auth-changed');
     router.push('/tactics');

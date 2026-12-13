@@ -102,6 +102,7 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import ClubLogo from '../components/ClubLogo.vue';
+import { markTabAuthenticated } from '../stores/tabSession';
 
 const emit = defineEmits(['auth-changed']);
 const router = useRouter();
@@ -129,6 +130,7 @@ async function submitLogin() {
       error.value = body.detail || body.message || 'Invalid email or password';
       return;
     }
+    markTabAuthenticated();
     localStorage.removeItem('elpizarron_force_register');
     emit('auth-changed');
     router.push('/tactics');

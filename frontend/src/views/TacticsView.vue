@@ -204,14 +204,14 @@
                   <th>Plan Title</th>
                   <th>Opponent</th>
                   <th>Formation</th>
-                  <th>Secret Starting Lineup ({{ coachClub }})</th>
+                  <th>Secret Lineup</th>
                   <th>Status</th>
                   <th>Action</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="item in ownLineupRecords" :key="item.id">
-                  <td class="id-cell">#{{ item.id }}</td>
+                <tr v-for="(item, idx) in ownLineupRecords" :key="item.id">
+                  <td class="id-cell">#{{ idx + 1 }}</td>
                   <td><strong class="plan-title-text">{{ item.title }}</strong></td>
                   <td>
                     <span :class="['club-badge', clubClass(item.opponent)]">
@@ -227,7 +227,7 @@
                       <button
                         type="button"
                         class="see-lineup-btn"
-                        @click="viewFullLineup(item.id, 'own')"
+                        @click="viewFullLineup(item.id, 'own', idx + 1)"
                       >
                         See Lineup
                       </button>
@@ -277,13 +277,13 @@
                   <th>Match Plan</th>
                   <th>Opponent Club</th>
                   <th>Formation</th>
-                  <th>Opponent Predicted Lineup</th>
+                  <th>Opponent Lineup</th>
                   <th>Action</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="item in opponentLineupRecords" :key="`opp-${item.id}`">
-                  <td class="id-cell">#{{ item.id }}</td>
+                <tr v-for="(item, idx) in opponentLineupRecords" :key="`opp-${item.id}`">
+                  <td class="id-cell">#{{ idx + 1 }}</td>
                   <td><strong class="plan-title-text">{{ item.title }}</strong></td>
                   <td>
                     <span :class="['club-badge', clubClass(item.opponent)]">
@@ -299,7 +299,7 @@
                       <button
                         type="button"
                         class="see-lineup-btn"
-                        @click="viewFullLineup(item.id, 'opponent')"
+                        @click="viewFullLineup(item.id, 'opponent', idx + 1)"
                       >
                         See Lineup
                       </button>
@@ -438,11 +438,11 @@
               </thead>
               <tbody>
                 <tr
-                  v-for="item in ownLineupRecords"
+                  v-for="(item, idx) in ownLineupRecords"
                   :key="item.id"
                   :class="{ 'row-editing': tacticDraft.editingId === item.id }"
                 >
-                  <td class="id-cell">#{{ item.id }}</td>
+                  <td class="id-cell">#{{ idx + 1 }}</td>
                   <td>
                     <span class="owner-chip">
                       {{ resolveOwner(item) }}
@@ -463,7 +463,7 @@
                       <button
                         type="button"
                         class="see-lineup-btn"
-                        @click="viewFullLineup(item.id, 'own')"
+                        @click="viewFullLineup(item.id, 'own', idx + 1)"
                       >
                         See Lineup
                       </button>
@@ -524,8 +524,8 @@
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="item in opponentLineupRecords" :key="`admin-opp-${item.id}`">
-                  <td class="id-cell">#{{ item.id }}</td>
+                <tr v-for="(item, idx) in opponentLineupRecords" :key="`admin-opp-${item.id}`">
+                  <td class="id-cell">#{{ idx + 1 }}</td>
                   <td>
                     <span class="owner-chip">{{ resolveOwner(item) }}</span>
                   </td>
@@ -544,7 +544,7 @@
                       <button
                         type="button"
                         class="see-lineup-btn"
-                        @click="viewFullLineup(item.id, 'opponent')"
+                        @click="viewFullLineup(item.id, 'opponent', idx + 1)"
                       >
                         See Lineup
                       </button>
@@ -620,8 +620,12 @@ function getOpponentFormation(item) {
   return extractFormationFromAnalysis(item.opponent_lineup_analysis, item.formation);
 }
 
-function viewFullLineup(tacticId, tab = 'own') {
-  router.push({ path: `/lineup/${tacticId}`, query: tab === 'opponent' ? { tab: 'opponent' } : {} });
+function viewFullLineup(tacticId, tab = 'own', displayNum = 1) {
+  const query = { num: String(displayNum) };
+  if (tab === 'opponent') {
+    query.tab = 'opponent';
+  }
+  router.push({ path: `/lineup/${tacticId}`, query });
 }
 
 function openPitchBuilder(mode) {

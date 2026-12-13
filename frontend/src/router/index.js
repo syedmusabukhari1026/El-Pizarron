@@ -5,9 +5,10 @@ import ChangePasswordView from '../views/ChangePasswordView.vue';
 import TacticsView from '../views/TacticsView.vue';
 import LineupBuilderView from '../views/LineupBuilderView.vue';
 import LineupViewerView from '../views/LineupViewerView.vue';
+import { isTabAuthenticated, clearTabAuthenticated } from '../stores/tabSession';
 
 const routes = [
-  { path: '/', redirect: '/tactics' },
+  { path: '/', name: 'EntryGate', component: LoginView, meta: { entryRoot: true } },
   { path: '/login', component: LoginView, meta: { guestOnly: true } },
   { path: '/register', component: RegisterView, meta: { guestOnly: true } },
   { path: '/change-password', component: ChangePasswordView, meta: { requiresAuth: true } },
@@ -21,17 +22,44 @@ const router = createRouter({
   routes,
 });
 
-router.beforeEach(async (to) => {
-  let authenticated = false;
+async function clearServerCookieQuietly() {
   try {
-    const res = await fetch('/api/v1/auth/me', { credentials: 'include' });
-    authenticated = res.ok;
+    await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'include' });
   } catch {
-    authenticated = false;
+    // ignore network errors while clearing stale cookies
+  }
+}
+
+router.beforeEach(async (to) => {
+  const forceRegister = localStorage.getItem('elpizarron_force_register') === '1';
+
+  // Opening the root link (e.g. http://localhost:5173/ copied from terminal)
+  // always resets any leftover session and opens Login (or Register if account was deleted).
+  if (to.meta.entryRoot) {
+    clearTabAuthenticated();
+    await clearServerCookieQuietly();
+    return forceRegister ? '/register' : '/login';
+  }
+
+  const tabHasAuth = isTabAuthenticated();
+  let authenticated = false;
+
+  if (tabHasAuth) {
+    try {
+      const res = await fetch('/api/v1/auth/me', { credentials: 'include' });
+      authenticated = res.ok;
+      if (!authenticated) {
+        clearTabAuthenticated();
+      }
+    } catch {
+      authenticated = false;
+      clearTabAuthenticated();
+    }
+  } else {
+    await clearServerCookieQuietly();
   }
 
   if (to.meta.requiresAuth && !authenticated) {
-    const forceRegister = localStorage.getItem('elpizarron_force_register') === '1';
     return forceRegister ? '/register' : '/login';
   }
   if (to.meta.guestOnly && authenticated) {

@@ -1003,8 +1003,8 @@ button.danger:hover {
 /* --- Main Grid & Table --- */
 .grid-layout {
   display: grid;
-  grid-template-columns: 375px minmax(0, 1fr);
-  gap: 22px;
+  grid-template-columns: 345px minmax(0, 1fr);
+  gap: 20px;
   align-items: start;
 }
 
