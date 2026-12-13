@@ -6,7 +6,7 @@
       <div v-if="error" class="alert-error">{{ error }}</div>
       <form @submit.prevent="submitRegister">
         <label>Email Address</label>
-        <input v-model="email" type="email" placeholder="coach@elpizarron.com" required />
+        <input v-model.trim="email" type="email" placeholder="coach@elpizarron.com" required />
 
         <label>Password (minimum 6 characters)</label>
         <input v-model="password" type="password" minlength="6" placeholder="••••••••" required />
@@ -50,7 +50,7 @@ async function submitRegister() {
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
       body: JSON.stringify({
-        email: email.value,
+        email: email.value.toLowerCase(),
         password: password.value,
         role: role.value,
       }),

@@ -6,7 +6,7 @@
       <div v-if="error" class="alert-error">{{ error }}</div>
       <form @submit.prevent="submitLogin">
         <label>Email Address</label>
-        <input v-model="email" type="email" placeholder="coach@elpizarron.com" required />
+        <input v-model.trim="email" type="email" placeholder="coach@elpizarron.com" required />
 
         <label>Password</label>
         <input v-model="password" type="password" placeholder="••••••••" required />
@@ -43,7 +43,7 @@ async function submitLogin() {
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
       body: JSON.stringify({
-        email: email.value,
+        email: email.value.toLowerCase(),
         password: password.value,
       }),
     });
