@@ -3,6 +3,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Tactic, User
+from app.routers.tactics import sync_tactics_id_sequence
 from app.schemas import (
     APIResponse,
     AssignCoachRequest,
@@ -31,7 +32,6 @@ def attach_auth_cookie(response: Response, token: str) -> None:
         httponly=True,
         secure=COOKIE_SECURE,
         samesite="strict",
-        max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
         path="/",
     )
 
@@ -121,6 +121,8 @@ def delete_own_account(
     )
     db.query(Tactic).filter(Tactic.owner_id == current_user.id).delete(synchronize_session=False)
     db.delete(current_user)
+    db.commit()
+    sync_tactics_id_sequence(db)
     db.commit()
     response.delete_cookie(key="token", path="/", httponly=True, secure=COOKIE_SECURE, samesite="strict")
     return APIResponse(success=True, message="Account permanently deleted", data=None)

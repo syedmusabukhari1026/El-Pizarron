@@ -148,7 +148,7 @@ def list_tactics(db: Session = Depends(get_db), current_user: User = Depends(get
             db.query(Tactic, User.email, User.club, User.username)
             .join(User, Tactic.owner_id == User.id)
             .filter(User.role == "user", User.manager_id == current_user.id)
-            .order_by(Tactic.created_at.desc())
+            .order_by(Tactic.id.asc())
             .all()
         )
         items = []
@@ -157,7 +157,7 @@ def list_tactics(db: Session = Depends(get_db), current_user: User = Depends(get
             items.append(serialize_tactic(tactic_obj, coach_email, coach_club, coach_username))
         return APIResponse(success=True, message="Underworking coaches' tactics retrieved", data=items)
 
-    records = db.query(Tactic).filter(Tactic.owner_id == current_user.id).order_by(Tactic.created_at.desc()).all()
+    records = db.query(Tactic).filter(Tactic.owner_id == current_user.id).order_by(Tactic.id.asc()).all()
     items = []
     for index in range(len(records)):
         items.append(serialize_tactic(records[index], current_user.email, current_user.club, current_user.username))
@@ -192,6 +192,8 @@ def update_tactic(tactic_id: int, tactic_in: TacticUpdate, db: Session = Depends
     if not record.secret_lineup and not record.opponent_lineup_analysis:
         deleted_id = record.id
         db.delete(record)
+        db.commit()
+        sync_tactics_id_sequence(db)
         db.commit()
         return APIResponse(success=True, message="Tactic deleted", data={"deleted_id": deleted_id})
 
