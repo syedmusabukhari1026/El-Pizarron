@@ -32,6 +32,10 @@ const submitting = ref(false);
 async function submitChangePassword() {
   error.value = '';
   success.value = '';
+  if (oldPassword.value === newPassword.value) {
+    error.value = 'New password must differ from current password';
+    return;
+  }
   submitting.value = true;
   try {
     const res = await fetch('/api/v1/auth/change-password', {
