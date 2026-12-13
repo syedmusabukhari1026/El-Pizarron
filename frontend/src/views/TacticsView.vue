@@ -15,7 +15,7 @@
 
         <form @submit.prevent="createTactic">
           <label>Match Plan Title</label>
-          <input v-model="form.title" placeholder="Bernabeu High Press Trap" required />
+          <input v-model.trim="form.title" placeholder="Bernabeu High Press Trap" required />
 
           <label>Opponent</label>
           <select v-model="form.opponent" required>
@@ -24,13 +24,13 @@
           </select>
 
           <label>Formation</label>
-          <input v-model="form.formation" placeholder="4-2-3-1" required />
+          <input v-model.trim="form.formation" placeholder="4-2-3-1" required />
 
           <label>Secret Starting Lineup</label>
-          <input v-model="form.secret_lineup" placeholder="Yamal - Olmo - Raphinha - Lewandowski" required />
+          <input v-model.trim="form.secret_lineup" placeholder="Yamal - Olmo - Raphinha - Lewandowski" required />
 
           <label>Tactical Notes</label>
-          <textarea v-model="form.notes" rows="2" placeholder="Compact midfield block & quick transition"></textarea>
+          <textarea v-model.trim="form.notes" rows="2" placeholder="Compact midfield block & quick transition"></textarea>
 
           <label>Status</label>
           <select v-model="form.status">
@@ -45,10 +45,20 @@
       </section>
 
       <section class="card card-madrid">
-        <h2>Stored Tactical Plans ({{ records.length }})</h2>
+        <h2>Stored Tactical Plans ({{ filteredRecords.length }})</h2>
         <p class="subtitle">Encrypted lineups decrypted by FastAPI from PostgreSQL.</p>
+
+        <div class="table-toolbar">
+          <select v-model="clubFilter" aria-label="Filter by opponent">
+            <option value="ALL">All Opponents</option>
+            <option value="Real Madrid">vs Real Madrid</option>
+            <option value="FC Barcelona">vs FC Barcelona</option>
+          </select>
+          <button type="button" class="secondary" @click="fetchTactics">Refresh</button>
+        </div>
+
         <p v-if="loading">Loading stored records...</p>
-        <p v-else-if="records.length === 0">No El Clásico tactical plans stored yet. Add one on the left.</p>
+        <p v-else-if="filteredRecords.length === 0">No matching El Clásico tactical plans found.</p>
         <div v-else class="table-wrap">
           <table>
             <thead>
@@ -63,7 +73,7 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="item in records" :key="item.id">
+              <tr v-for="item in filteredRecords" :key="item.id">
                 <td>#{{ item.id }}</td>
                 <td><strong>{{ item.title }}</strong></td>
                 <td>
@@ -91,9 +101,10 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 
 const records = ref([]);
+const clubFilter = ref('ALL');
 const loading = ref(true);
 const submitting = ref(false);
 const error = ref('');
@@ -106,6 +117,13 @@ const form = ref({
   notes: '',
   secret_lineup: '',
   status: 'READY',
+});
+
+const filteredRecords = computed(() => {
+  if (clubFilter.value === 'ALL') {
+    return records.value;
+  }
+  return records.value.filter((item) => item.opponent === clubFilter.value);
 });
 
 function clubClass(opponent) {
