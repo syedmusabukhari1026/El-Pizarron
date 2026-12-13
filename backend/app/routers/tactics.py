@@ -1,9 +1,31 @@
+from sqlalchemy import text
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Tactic, User
 from app.schemas import APIResponse, TacticCreate, TacticResponse, TacticUpdate
 from app.security import decrypt_secret, encrypt_secret, get_current_user
+
+
+def sync_tactics_id_sequence(db: Session) -> None:
+    bind = db.get_bind()
+    if bind is None:
+        return
+    dialect = bind.dialect.name
+    if dialect == "postgresql":
+        db.execute(
+            text(
+                "SELECT setval(pg_get_serial_sequence('tactics', 'id'), "
+                "COALESCE((SELECT MAX(id) FROM tactics), 0) + 1, false)"
+            )
+        )
+    elif dialect == "sqlite":
+        max_id = db.execute(text("SELECT COALESCE(MAX(id), 0) FROM tactics")).scalar() or 0
+        if max_id == 0:
+            db.execute(text("DELETE FROM sqlite_sequence WHERE name = 'tactics'"))
+        else:
+            db.execute(text("UPDATE sqlite_sequence SET seq = :val WHERE name = 'tactics'"), {"val": max_id})
+
 
 router = APIRouter(prefix="/api/v1/tactics", tags=["Tactics"])
 
@@ -108,6 +130,7 @@ def create_tactic(tactic_in: TacticCreate, db: Session = Depends(get_db), curren
         status=tactic_in.status,
         owner_id=current_user.id,
     )
+    sync_tactics_id_sequence(db)
     db.add(new_tactic)
     db.commit()
     db.refresh(new_tactic)
@@ -181,5 +204,7 @@ def update_tactic(tactic_id: int, tactic_in: TacticUpdate, db: Session = Depends
 def delete_tactic(tactic_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     record = get_accessible_tactic(tactic_id, current_user, db)
     db.delete(record)
+    db.commit()
+    sync_tactics_id_sequence(db)
     db.commit()
     return APIResponse(success=True, message="Tactic deleted", data={"deleted_id": tactic_id})
