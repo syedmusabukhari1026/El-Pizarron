@@ -12,6 +12,15 @@ def rival_club_for(club_name: str) -> str:
     return "Real Madrid" if (club_name or "FC Barcelona") == "FC Barcelona" else "FC Barcelona"
 
 
+def safe_decrypt_lineup(cipher_text: str | None) -> str:
+    if not cipher_text:
+        return ""
+    try:
+        return decrypt_secret(cipher_text)
+    except Exception:
+        return ""
+
+
 def serialize_tactic(
     tactic_record: Tactic,
     owner_email: str | None = None,
@@ -34,7 +43,7 @@ def serialize_tactic(
         opponent=tactic_record.opponent,
         formation=tactic_record.formation,
         notes=tactic_record.notes,
-        secret_lineup=decrypt_secret(tactic_record.secret_lineup),
+        secret_lineup=safe_decrypt_lineup(tactic_record.secret_lineup),
         opponent_lineup_analysis=tactic_record.opponent_lineup_analysis,
         status=tactic_record.status,
         owner_id=tactic_record.owner_id,
@@ -81,13 +90,21 @@ def create_tactic(tactic_in: TacticCreate, db: Session = Depends(get_db), curren
             detail=f"{coach_club} coaches can only save {coach_club} starting lineups against {expected_opponent}",
         )
 
+    raw_secret = (tactic_in.secret_lineup or "").strip()
+    raw_opponent = (tactic_in.opponent_lineup_analysis or "").strip()
+    if not raw_secret and not raw_opponent:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Please provide a Secret Starting Lineup or an Opponent Predicted Lineup",
+        )
+
     new_tactic = Tactic(
         title=tactic_in.title,
         opponent=expected_opponent,
         formation=tactic_in.formation,
         notes=tactic_in.notes,
-        secret_lineup=encrypt_secret(tactic_in.secret_lineup),
-        opponent_lineup_analysis=(tactic_in.opponent_lineup_analysis or "").strip() or None,
+        secret_lineup=encrypt_secret(raw_secret) if raw_secret else None,
+        opponent_lineup_analysis=raw_opponent or None,
         status=tactic_in.status,
         owner_id=current_user.id,
     )
@@ -142,11 +159,19 @@ def update_tactic(tactic_id: int, tactic_in: TacticUpdate, db: Session = Depends
     if tactic_in.notes is not None:
         record.notes = tactic_in.notes
     if tactic_in.secret_lineup is not None:
-        record.secret_lineup = encrypt_secret(tactic_in.secret_lineup)
+        cleaned_secret = tactic_in.secret_lineup.strip()
+        record.secret_lineup = encrypt_secret(cleaned_secret) if cleaned_secret else None
     if tactic_in.opponent_lineup_analysis is not None:
         record.opponent_lineup_analysis = tactic_in.opponent_lineup_analysis.strip() or None
     if tactic_in.status is not None:
         record.status = tactic_in.status
+
+    if not record.secret_lineup and not record.opponent_lineup_analysis:
+        deleted_id = record.id
+        db.delete(record)
+        db.commit()
+        return APIResponse(success=True, message="Tactic deleted", data={"deleted_id": deleted_id})
+
     db.commit()
     db.refresh(record)
     return APIResponse(success=True, message="Tactic updated", data=serialize_tactic(record))

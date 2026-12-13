@@ -71,9 +71,9 @@ class TacticCreate(BaseModel):
     opponent: str = Field(..., min_length=1, max_length=150)
     formation: str = Field(..., min_length=1, max_length=50)
     notes: str | None = None
-    secret_lineup: str = Field(..., min_length=1)
+    secret_lineup: str | None = None
     opponent_lineup_analysis: str | None = None
-    status: str = Field(default="DRAFT", max_length=30)
+    status: str = Field(default="READY", max_length=30)
 
 
 class TacticUpdate(BaseModel):
@@ -81,7 +81,7 @@ class TacticUpdate(BaseModel):
     opponent: str | None = Field(default=None, min_length=1, max_length=150)
     formation: str | None = Field(default=None, min_length=1, max_length=50)
     notes: str | None = None
-    secret_lineup: str | None = Field(default=None, min_length=1)
+    secret_lineup: str | None = None
     opponent_lineup_analysis: str | None = None
     status: str | None = Field(default=None, max_length=30)
 
@@ -92,7 +92,7 @@ class TacticResponse(BaseModel):
     opponent: str
     formation: str
     notes: str | None
-    secret_lineup: str
+    secret_lineup: str = ""
     opponent_lineup_analysis: str | None = None
     status: str
     owner_id: int
