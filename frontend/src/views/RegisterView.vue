@@ -7,37 +7,65 @@
         <ClubLogo club="Real Madrid" :size="34" />
       </div>
       <h2>Create Coaching Account</h2>
-      <p class="subtitle">Select your club, role, and optional Head Manager username/email.</p>
+      <p class="subtitle">Enter your username, email address, club affiliation, and coaching role.</p>
       <div v-if="wasAccountDeleted" class="alert-success">
         Previous account deleted. Create a new coaching account below to enter El-Pizarrón.
       </div>
       <div v-if="error" class="alert-error">{{ error }}</div>
 
       <form @submit.prevent="submitRegister">
-        <label>Email / Username:</label>
-        <input v-model.trim="email" type="email" placeholder="coach.xavi@barca.com" required />
+        <label for="reg-username">Username:</label>
+        <input
+          id="reg-username"
+          v-model.trim="username"
+          type="text"
+          minlength="3"
+          maxlength="50"
+          placeholder="coach_xavi"
+          autocomplete="username"
+          required
+        />
 
-        <label>Password (min 6 characters):</label>
-        <input v-model="password" type="password" minlength="6" placeholder="••••••••" required />
+        <label for="reg-email">Email Address:</label>
+        <input
+          id="reg-email"
+          v-model.trim="email"
+          type="email"
+          placeholder="coach.xavi@barca.com"
+          autocomplete="email"
+          required
+        />
 
-        <label>Role:</label>
-        <select v-model="role">
+        <label for="reg-password">Password (min 6 characters):</label>
+        <input
+          id="reg-password"
+          v-model="password"
+          type="password"
+          minlength="6"
+          placeholder="••••••••"
+          autocomplete="new-password"
+          required
+        />
+
+        <label for="reg-role">Role:</label>
+        <select id="reg-role" v-model="role" required>
           <option value="user">Coach (user)</option>
           <option value="admin">Head Manager (admin)</option>
         </select>
 
-        <label>Club Affiliation:</label>
-        <select v-model="club">
+        <label for="reg-club">Club Affiliation:</label>
+        <select id="reg-club" v-model="club" required>
           <option value="FC Barcelona">FC Barcelona (Blaugrana)</option>
           <option value="Real Madrid">Real Madrid (Los Blancos)</option>
         </select>
 
         <template v-if="role === 'user'">
-          <label>Head Manager Email / Username (Optional):</label>
+          <label for="reg-manager-email">Reporting Head Manager Email:</label>
           <input
+            id="reg-manager-email"
             v-model.trim="managerEmail"
             type="email"
-            placeholder="manager@barca.com (links you under this Head Manager)"
+            placeholder="manager@barca.com (links your account to Head Manager)"
           />
         </template>
 
@@ -59,6 +87,7 @@ import ClubLogo from '../components/ClubLogo.vue';
 
 const emit = defineEmits(['auth-changed']);
 const router = useRouter();
+const username = ref('');
 const email = ref('');
 const password = ref('');
 const role = ref('user');
@@ -68,8 +97,21 @@ const error = ref('');
 const submitting = ref(false);
 const wasAccountDeleted = ref(localStorage.getItem('elpizarron_force_register') === '1');
 
+function extractErrorMessage(body) {
+  if (!body) return 'Registration failed';
+  if (typeof body.detail === 'string') return body.detail;
+  if (Array.isArray(body.detail) && body.detail.length > 0) {
+    return body.detail[0].msg || 'Invalid registration input';
+  }
+  return body.message || 'Registration failed';
+}
+
 async function submitRegister() {
   error.value = '';
+  if (username.value.includes('@')) {
+    error.value = 'Enter a username (without @) in Username, and your email in Email Address.';
+    return;
+  }
   submitting.value = true;
   try {
     const res = await fetch('/api/v1/auth/register', {
@@ -77,6 +119,7 @@ async function submitRegister() {
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
       body: JSON.stringify({
+        username: username.value.trim(),
         email: email.value.trim().toLowerCase(),
         password: password.value,
         role: role.value,
@@ -86,7 +129,7 @@ async function submitRegister() {
     });
     const body = await res.json();
     if (!res.ok) {
-      error.value = body.detail || body.message || 'Registration failed';
+      error.value = extractErrorMessage(body);
       return;
     }
     localStorage.removeItem('elpizarron_force_register');

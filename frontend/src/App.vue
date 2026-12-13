@@ -17,7 +17,7 @@
         <template v-if="user">
           <span class="user-pill">
             <ClubLogo :club="user.club || 'FC Barcelona'" :size="18" />
-            <span>{{ user.email }}</span>
+            <span>{{ user.username ? `${user.username} (${user.email})` : user.email }}</span>
             <span class="role-tag">{{ user.role }}</span>
           </span>
           <router-link to="/tactics">Tactical Board</router-link>

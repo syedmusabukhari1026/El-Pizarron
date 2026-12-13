@@ -27,7 +27,9 @@
       <div class="telemetry-grid">
         <div class="telemetry-box">
           <span class="telemetry-label">Coach Account:</span>
-          <strong class="telemetry-value">{{ currentUser.email }}</strong>
+          <strong class="telemetry-value">
+            {{ currentUser.username ? `${currentUser.username} · ${currentUser.email}` : currentUser.email }}
+          </strong>
         </div>
         <div class="telemetry-box">
           <span class="telemetry-label">Your Club (Starting XI):</span>
@@ -69,8 +71,10 @@
 
       <div class="telemetry-grid">
         <div class="telemetry-box">
-          <span class="telemetry-label">Head Manager Username:</span>
-          <strong class="telemetry-value">{{ currentUser?.email || 'admin' }}</strong>
+          <span class="telemetry-label">Head Manager Account:</span>
+          <strong class="telemetry-value">
+            {{ currentUser?.username ? `${currentUser.username} · ${currentUser.email}` : (currentUser?.email || 'admin') }}
+          </strong>
         </div>
         <div class="telemetry-box">
           <span class="telemetry-label">Underworking Coaches:</span>
@@ -623,9 +627,15 @@ function openPitchBuilder(mode) {
 }
 
 function resolveOwner(item) {
+  if (item.owner_username && item.owner_email) {
+    return `${item.owner_username} (${item.owner_email})`;
+  }
   if (item.owner_email) return item.owner_email;
   const matched = underworkingCoaches.value.find((u) => u.id === item.owner_id);
-  return matched ? matched.email : `Coach #${item.owner_id}`;
+  if (matched) {
+    return matched.username ? `${matched.username} (${matched.email})` : matched.email;
+  }
+  return `Coach #${item.owner_id}`;
 }
 
 function clubClass(opponent) {
