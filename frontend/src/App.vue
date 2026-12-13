@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="app-shell">
     <div class="rivalry-stripe"></div>
     <nav class="nav">
       <div class="brand">
@@ -28,6 +28,9 @@
     <main class="container">
       <router-view @auth-changed="loadUser" />
     </main>
+    <footer class="footer">
+      El-Pizarron Matchday Tactical System · FC Barcelona vs Real Madrid Edition
+    </footer>
   </div>
 </template>
 
