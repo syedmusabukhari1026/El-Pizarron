@@ -12,14 +12,22 @@ def rival_club_for(club_name: str) -> str:
     return "Real Madrid" if (club_name or "FC Barcelona") == "FC Barcelona" else "FC Barcelona"
 
 
-def serialize_tactic(tactic_record: Tactic, owner_email: str | None = None, owner_club: str | None = None) -> dict:
+def serialize_tactic(
+    tactic_record: Tactic,
+    owner_email: str | None = None,
+    owner_club: str | None = None,
+    owner_username: str | None = None,
+) -> dict:
     resolved_email = owner_email
     resolved_club = owner_club
+    resolved_username = owner_username
     if tactic_record.owner is not None:
         if resolved_email is None:
             resolved_email = tactic_record.owner.email
         if resolved_club is None:
             resolved_club = tactic_record.owner.club
+        if resolved_username is None:
+            resolved_username = tactic_record.owner.username
     return TacticResponse(
         id=tactic_record.id,
         title=tactic_record.title,
@@ -30,6 +38,7 @@ def serialize_tactic(tactic_record: Tactic, owner_email: str | None = None, owne
         opponent_lineup_analysis=tactic_record.opponent_lineup_analysis,
         status=tactic_record.status,
         owner_id=tactic_record.owner_id,
+        owner_username=resolved_username,
         owner_email=resolved_email,
         owner_club=resolved_club or "FC Barcelona",
         created_at=tactic_record.created_at,
@@ -88,7 +97,7 @@ def create_tactic(tactic_in: TacticCreate, db: Session = Depends(get_db), curren
     return APIResponse(
         success=True,
         message="Tactic created",
-        data=serialize_tactic(new_tactic, current_user.email, coach_club),
+        data=serialize_tactic(new_tactic, current_user.email, coach_club, current_user.username),
     )
 
 
@@ -96,7 +105,7 @@ def create_tactic(tactic_in: TacticCreate, db: Session = Depends(get_db), curren
 def list_tactics(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     if current_user.role == "admin":
         rows = (
-            db.query(Tactic, User.email, User.club)
+            db.query(Tactic, User.email, User.club, User.username)
             .join(User, Tactic.owner_id == User.id)
             .filter(User.role == "user", User.manager_id == current_user.id)
             .order_by(Tactic.created_at.desc())
@@ -104,14 +113,14 @@ def list_tactics(db: Session = Depends(get_db), current_user: User = Depends(get
         )
         items = []
         for index in range(len(rows)):
-            tactic_obj, coach_email, coach_club = rows[index]
-            items.append(serialize_tactic(tactic_obj, coach_email, coach_club))
+            tactic_obj, coach_email, coach_club, coach_username = rows[index]
+            items.append(serialize_tactic(tactic_obj, coach_email, coach_club, coach_username))
         return APIResponse(success=True, message="Underworking coaches' tactics retrieved", data=items)
 
     records = db.query(Tactic).filter(Tactic.owner_id == current_user.id).order_by(Tactic.created_at.desc()).all()
     items = []
     for index in range(len(records)):
-        items.append(serialize_tactic(records[index], current_user.email, current_user.club))
+        items.append(serialize_tactic(records[index], current_user.email, current_user.club, current_user.username))
     return APIResponse(success=True, message="Tactics retrieved", data=items)
 
 

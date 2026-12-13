@@ -10,11 +10,24 @@ class APIResponse(BaseModel):
 
 
 class UserRegister(BaseModel):
+    username: str = Field(..., min_length=3, max_length=50)
     email: EmailStr
     password: str = Field(..., min_length=6, max_length=128)
     role: str = Field(default="user", pattern="^(user|admin)$")
     club: str = Field(default="FC Barcelona", pattern="^(FC Barcelona|Real Madrid)$")
     manager_email: EmailStr | None = None
+
+    @field_validator("username", mode="before")
+    @classmethod
+    def validate_username(cls, value):
+        if not isinstance(value, str):
+            raise ValueError("Username is required")
+        cleaned = value.strip()
+        if len(cleaned) < 3:
+            raise ValueError("Username must be at least 3 characters")
+        if "@" in cleaned:
+            raise ValueError("Username must be separate from your email address (do not include '@')")
+        return cleaned
 
     @field_validator("manager_email", mode="before")
     @classmethod
@@ -42,6 +55,7 @@ class AssignCoachRequest(BaseModel):
 
 class UserResponse(BaseModel):
     id: int
+    username: str
     email: EmailStr
     role: str
     club: str = "FC Barcelona"
@@ -82,6 +96,7 @@ class TacticResponse(BaseModel):
     opponent_lineup_analysis: str | None = None
     status: str
     owner_id: int
+    owner_username: str | None = None
     owner_email: str | None = None
     owner_club: str | None = None
     created_at: datetime

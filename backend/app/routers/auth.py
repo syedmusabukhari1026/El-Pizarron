@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Tactic, User
@@ -43,6 +44,7 @@ def serialize_user(user_obj: User, db: Session) -> dict:
             mgr_email = mgr.email
     return UserResponse(
         id=user_obj.id,
+        username=user_obj.username or user_obj.email.split("@")[0],
         email=user_obj.email,
         role=user_obj.role,
         club=user_obj.club or "FC Barcelona",
@@ -54,21 +56,29 @@ def serialize_user(user_obj: User, db: Session) -> dict:
 
 @router.post("/register", response_model=APIResponse, status_code=status.HTTP_201_CREATED)
 def register_user(user_in: UserRegister, response: Response, db: Session = Depends(get_db)):
-    existing_user = db.query(User).filter(User.email == user_in.email).first()
-    if existing_user:
+    normalized_email = user_in.email.strip().lower()
+    cleaned_username = user_in.username.strip()
+
+    existing_email = db.query(User).filter(func.lower(User.email) == normalized_email).first()
+    if existing_email:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email is already registered")
+
+    existing_username = db.query(User).filter(func.lower(User.username) == cleaned_username.lower()).first()
+    if existing_username:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Username is already taken")
 
     assigned_manager_id = None
     resolved_club = user_in.club
     if user_in.role == "user" and user_in.manager_email:
-        manager_record = db.query(User).filter(User.email == user_in.manager_email, User.role == "admin").first()
+        manager_record = db.query(User).filter(func.lower(User.email) == user_in.manager_email.lower(), User.role == "admin").first()
         if not manager_record:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Head Manager (admin) email not found")
         assigned_manager_id = manager_record.id
         resolved_club = manager_record.club or resolved_club
 
     new_user = User(
-        email=user_in.email,
+        username=cleaned_username,
+        email=normalized_email,
         password_hash=hash_password(user_in.password),
         role=user_in.role,
         club=resolved_club,
